@@ -6,12 +6,15 @@ const CLOUDFLARE_BEACON_TOKEN = 'ebef0c4c12f74e948a3ec4ac774853cd';
 declare global {
   interface Window {
     dataLayer?: unknown[];
+    doNotTrack?: string;
   }
 }
 
 function appendScript(src: string, attributes: Record<string, string> = {}): void {
   const script = document.createElement('script');
   script.src = src;
+  script.async = true;
+  script.referrerPolicy = 'strict-origin-when-cross-origin';
   Object.entries(attributes).forEach(([name, value]) => script.setAttribute(name, value));
   document.head.appendChild(script);
 }
@@ -38,7 +41,13 @@ function isLocalOrigin(): boolean {
   return (protocol !== 'http:' && protocol !== 'https:') || hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
 }
 
-export const isAnalyticsEnabled = !Capacitor.isNativePlatform() && !isLocalOrigin();
+function hasPrivacyOptOut(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return true;
+  const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
+  return nav.doNotTrack === '1' || window.doNotTrack === '1' || nav.globalPrivacyControl === true;
+}
+
+export const isAnalyticsEnabled = !Capacitor.isNativePlatform() && !isLocalOrigin() && !hasPrivacyOptOut();
 
 if (isAnalyticsEnabled) {
   loadGoogleAnalytics();

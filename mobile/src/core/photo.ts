@@ -9,6 +9,8 @@ import { SafeStorage } from '../utils/safe-storage';
 const THUMBNAIL_LONG_EDGE = 256;
 const THUMBNAIL_QUALITY = 0.8;
 const HEIC_JPEG_QUALITY = 0.95;
+const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
+const MAX_IMAGE_PIXELS = 160_000_000;
 
 interface DecodedImage {
   source: CanvasImageSource;
@@ -134,7 +136,7 @@ const inspectImage = async (file: File): Promise<{ width: number; height: number
 
   try {
     const { width, height } = decoded;
-    if (!(width > 0 && height > 0)) {
+    if (!(width > 0 && height > 0) || width * height > MAX_IMAGE_PIXELS) {
       throw new PhotoCreateError('decode-failed', `Failed to load image: ${file.name}`);
     }
 
@@ -166,6 +168,10 @@ class Photo {
   ) {}
 
   public static async create(file: File): Promise<Photo> {
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      throw new PhotoCreateError('unsupported', `File exceeds size limit: ${file.name}`);
+    }
+
     const metadataPromise = load(file).catch((error) => {
       console.error('Failed to parse EXIF metadata:', error);
       return {} as Tags;

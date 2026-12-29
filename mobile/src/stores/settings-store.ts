@@ -100,7 +100,7 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
   dateNotation: SafeStorage.getItem('dateNotation', '2001/01/01 01:01:01'),
   quality: SafeStorage.getNumberItem('quality', 0.95),
   exportToJpeg: SafeStorage.getBooleanItem('exportToJpeg', true),
-  maintainExif: SafeStorage.getBooleanItem('maintainExif', true),
+  maintainExif: SafeStorage.getBooleanItem('maintainExif', false),
   fixImageWidth: resolveFixImageWidth(SafeStorage.getIntItem('fixImageWidth', DEFAULT_FIX_IMAGE_WIDTH)),
   enableFixImageWidth: SafeStorage.getBooleanItem('enableFixImageWidth', false),
   ratio: SafeStorage.getItem('ratio', 'free'),
