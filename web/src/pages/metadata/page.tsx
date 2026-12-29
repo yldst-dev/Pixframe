@@ -1,27 +1,29 @@
-import { List, Navbar, NavbarBackLink, Page } from 'konsta/react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import OverridableMetadataList from './components/overridable-metadata.list-item';
+import Section from '../../components/ui/section';
+import { useSettingsStore } from '../../stores/settings-store';
+import PageShell from '../page-shell';
 import AddOverridableMetadataButton from './components/add-overridable-metadata.button';
 import AddOverrideMetadataPopup from './components/add-override-metadata.popup';
+import OverridableMetadataList from './components/overridable-metadata.list-item';
 
 const MetadataPage = () => {
-  const navigator = useNavigate();
   const { t } = useTranslation();
+  const presetCount = useSettingsStore((state) => state.overridableMetadata.length);
 
   return (
-    <>
-      <Page>
-        <Navbar title={t('root.settings.create-metadata')} left={<NavbarBackLink text={t('back')} onClick={() => navigator(-1)} />} />
-
-        <List strong inset>
-          <OverridableMetadataList />
+    <PageShell title={t('root.settings.create-metadata', 'Create Metadata')}>
+      <Section
+        title={t('metadata.presets', 'Presets')}
+        description={t('metadata.presets-description', 'Saved camera details that replace the values read from your photos while a preset is in use.')}
+        count={presetCount}
+      >
+        <OverridableMetadataList />
+        <div>
           <AddOverridableMetadataButton />
-        </List>
-
-        <AddOverrideMetadataPopup />
-      </Page>
-    </>
+        </div>
+      </Section>
+      <AddOverrideMetadataPopup />
+    </PageShell>
   );
 };
 

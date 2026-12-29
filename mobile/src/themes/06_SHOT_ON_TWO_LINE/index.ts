@@ -4,6 +4,7 @@ import sandbox from '../../core/drawing/sandbox';
 import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import { getShortMakerName } from '../../utils/short-maker-name';
+import shrinkToFit from '../shrink-to-fit';
 
 const SHOT_ON_TWO_LINE_OPTIONS: ThemeOption[] = [
   { id: 'BACKGROUND_COLOR', type: 'color', default: '#ffffff', description: '#ffffff is white, #000000 is black' },
@@ -38,19 +39,31 @@ const SHOT_ON_TWO_LINE_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput,
 
   // DRAW TOP LABEL
   context.font = `normal 100 50px Barlow`;
-  context.fillText(TOP_LABEL, canvas.width / 2, PADDING_TOP - 75);
+  context.fillText(TOP_LABEL, canvas.width / 2, Math.max(PADDING_TOP - 75, 25));
 
   // Use short maker name for portrait images
   const isPortrait = photo.image.height > photo.image.width;
   const makerName = isPortrait ? getShortMakerName(photo.make) : photo.make;
 
+  const maxTextWidth = canvas.width - PADDING_LEFT - PADDING_RIGHT;
+  const fillFitted = (text: string, weight: number, startSize: number, y: number) => {
+    const fontOf = (size: number) => `normal ${weight} ${size}px Barlow`;
+    const size = shrinkToFit(startSize, (candidate) => {
+      context.font = fontOf(candidate);
+      return context.measureText(text).width > maxTextWidth;
+    });
+    context.font = fontOf(size);
+    context.fillText(text, canvas.width / 2, y);
+  };
+
   // shot on ${MAKER} ${MODEL}
-  context.font = `normal 500 80px Barlow`;
-  context.fillText(`shot on ${[makerName, photo.model].filter(Boolean).join(' ')}`, canvas.width / 2, canvas.height - PADDING_BOTTOM + 100);
+  const shotOnText = [makerName, photo.model].filter(Boolean).join(' ');
+  if (shotOnText) {
+    fillFitted(`shot on ${shotOnText}`, 500, 80, canvas.height - PADDING_BOTTOM + 100);
+  }
 
   if (!store.disableExposureMeter) {
-    context.font = `normal 100 50px Barlow`;
-    context.fillText([`${photo.iso}`, `${photo.focalLength}`, `${photo.fNumber}`, `${photo.exposureTime}`].filter(Boolean).join('    '), canvas.width / 2, canvas.height - PADDING_BOTTOM + 200);
+    fillFitted([`${photo.iso}`, `${photo.focalLength}`, `${photo.fNumber}`, `${photo.exposureTime}`].filter(Boolean).join('    '), 100, 50, canvas.height - PADDING_BOTTOM + 200);
   }
 
   return canvas;

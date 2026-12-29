@@ -6,14 +6,15 @@ import SponsorsPage from './pages/sponsors';
 import LabPage from './pages/lab/page';
 import MetadataPage from './pages/metadata/page';
 import MobileLayout from './components/mobile-layout';
-import ComponentsPage from './pages/components/page';
 
 const Router = () => {
   useEffect(() => {
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 1024;
     
     if (!isMobile && window.location.port === '5174') {
-      window.location.href = window.location.href.replace('5174', '5173');
+      const targetUrl = new URL(window.location.href);
+      targetUrl.port = '5173';
+      window.location.href = targetUrl.toString();
     }
   }, []);
 
@@ -26,7 +27,6 @@ const Router = () => {
         <Route path="/sponsors" element={<SponsorsPage />} />
         <Route path="/lab" element={<LabPage />} />
         <Route path="/metadata" element={<MetadataPage />} />
-        <Route path="/components" element={<ComponentsPage />} />
       </Routes>
     </BrowserRouter>
   );

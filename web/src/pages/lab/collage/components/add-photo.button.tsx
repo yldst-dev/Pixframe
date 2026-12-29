@@ -1,95 +1,102 @@
 import type React from 'react';
-import { ChangeEvent } from 'react';
-import { ListButton } from 'konsta/react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import Photo from '../../../../core/photo';
-import AddIcon from '../../../../icons/add.icon';
+import { IoAddOutline } from 'react-icons/io5';
+import Button from '../../../../components/ui/button';
+import type { IntakeFailureReason } from '../../../../core/intake-failure';
+import { classifyIntakeFiles, createPhotos } from '../../../../core/photo-intake';
+import { showToast, summarizeNames, truncateFileName } from '../../../../stores/toast-store';
 import { useStore } from '../store';
-import * as Root from '../../../../store';
+
+const PHOTO_ACCEPT = 'image/*,.heic,.heif';
 
 const AddPhotoButton = () => {
   const { t } = useTranslation();
-  const { photos, setPhotos, setLoading, setLoadingProgress } = useStore();
-  const { setOpenedAddPhotoErrorDialog } = Root.useStore();
+  const isLoading = useStore((state) => state.loading);
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const processFiles = async (files: FileList) => {
-    const fileArray = Array.from(files);
-    if (fileArray.length === 0) return;
+  const getReasonLabel = (reason: IntakeFailureReason): string => {
+    switch (reason) {
+      case 'unsupported':
+        return t('toast.reason-unsupported', 'unsupported format');
+      case 'decode-failed':
+        return t('toast.reason-decode-failed', 'could not be read');
+      case 'heic-failed':
+        return t('toast.reason-heic-failed', 'HEIC conversion failed');
+      default:
+        return t('toast.reason-unknown', 'failed');
+    }
+  };
+
+  const processFiles = async (files: File[]) => {
+    const { loading, setLoading, setLoadingProgress } = useStore.getState();
+    if (files.length === 0 || loading) return;
+
+    const { supportedFiles, unsupportedFailures } = classifyIntakeFiles(files);
     setLoading(true);
-    setLoadingProgress({ current: 0, total: fileArray.length, currentFileName: fileArray[0]?.name || '' });
+    setLoadingProgress({ current: 0, total: supportedFiles.length, currentFileName: supportedFiles[0]?.name ?? '' });
 
     try {
-      const newPhotos: Photo[] = [];
-      for (let i = 0; i < fileArray.length; i++) {
-        const file = fileArray[i];
-        // Use 1-based "current" so the fill is visible even for single-file imports.
-        setLoadingProgress({ current: i + 1, total: fileArray.length, currentFileName: file.name });
-        try {
-          const photo = await Photo.create(file);
-          newPhotos.push(photo);
-        } catch (e) {
-          console.error(e);
-        }
+      const result = await createPhotos(supportedFiles, {
+        onProgress: (current, total, file) => setLoadingProgress({ current, total, currentFileName: file.name }),
+      });
+      const failures = [...unsupportedFailures, ...result.failures];
+
+      if (result.photos.length > 0) {
+        const { photos, setPhotos } = useStore.getState();
+        setPhotos([...photos, ...result.photos]);
       }
 
-      if (newPhotos.length === 0) {
-        setOpenedAddPhotoErrorDialog(true);
-      } else {
-        setPhotos([...photos, ...newPhotos]);
+      const lines: string[] = [];
+      if (result.photos.length > 0) {
+        lines.push(t('toast.photos-added', '{{count}} added', { count: result.photos.length }));
       }
+      if (failures.length > 0) {
+        lines.push(
+          t('toast.photos-skipped', '{{count}} skipped: {{names}}', {
+            count: failures.length,
+            names: summarizeNames(
+              failures.map((failure) => `${truncateFileName(failure.name)} (${getReasonLabel(failure.reason)})`),
+              (count) => t('toast.and-more', 'and {{count}} more', { count }),
+            ),
+            interpolation: { escapeValue: false },
+          }),
+        );
+      }
+      if (lines.length > 0) {
+        showToast({ message: lines.join('\n'), variant: result.photos.length === 0 ? 'error' : 'default', durationMs: failures.length > 0 ? 7000 : 4000 });
+      }
+    } catch (error) {
+      console.error(`Failed to add photos to the collage (files: ${files.length})`, error instanceof Error ? error.message : 'Unknown error');
     } finally {
       setLoading(false);
     }
   };
 
-  const onDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    void processFiles(files);
   };
 
-  const onDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleDragOver = (event: React.DragEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
   };
 
-  const onDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-  };
-
-  const onDrop = async (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const { files } = e.dataTransfer;
-    if (!files || files.length === 0) return;
-    await processFiles(files);
-  };
-
-  const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    const { files } = event.target;
-    if (!files || files.length === 0) return;
-    await processFiles(files);
+  const handleDrop = (event: React.DragEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    void processFiles(Array.from(event.dataTransfer.files));
   };
 
   return (
     <>
-      <input type="file" accept="image/*" onChange={onChange} onClick={(e) => (e.currentTarget.value = '')} multiple hidden />
-
-      <ListButton
-        onDragEnter={onDragEnter}
-        onDragLeave={onDragLeave}
-        onDragOver={onDragOver}
-        onDrop={onDrop}
-        onClick={() => {
-          const input: HTMLInputElement | null = document.querySelector('input[type="file"]');
-          if (input) input.click();
-        }}
-      >
-        <AddIcon size={18} />
-        <div style={{ width: 4 }} />
-        {t('root.add-photo')}
-      </ListButton>
+      <input ref={inputRef} type="file" accept={PHOTO_ACCEPT} onChange={handleChange} multiple hidden />
+      <Button variant="primary" size="lg" disabled={isLoading} onClick={() => inputRef.current?.click()} onDragOver={handleDragOver} onDrop={handleDrop}>
+        <IoAddOutline size={20} aria-hidden="true" />
+        {t('root.add-photo', 'Add Photo')}
+      </Button>
     </>
   );
 };

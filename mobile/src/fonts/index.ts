@@ -16,7 +16,6 @@ const localFontUrls: Record<string, string> = {
   [Font.Digital7]: '/fonts/digital-7.ttf',
   [Font.Poxel]: '/fonts/poxel.ttf',
   [Font.DINAlternateBold]: '/fonts/din-alternate-bold.ttf',
-  [Font.Pretendard]: '/fonts/pretendard.ttf',
 };
 
 const fontLoadCache = new Map<string, Promise<void>>();
@@ -26,7 +25,7 @@ const normalizeFontFamily = (fontFamily: string): string => {
   return firstFamily.replace(/^['"]|['"]$/g, '');
 };
 
-const withTimeout = async (promise: Promise<unknown>, timeoutMs = 1200): Promise<void> => {
+const withTimeout = async (promise: Promise<unknown>, timeoutMs = 4000): Promise<void> => {
   await Promise.race([
     promise,
     new Promise<void>((resolve) => {
@@ -87,7 +86,7 @@ const ensureFontsLoaded = async (fontFamilies: string[]): Promise<void> => {
   await Promise.all(fontFamilies.map((fontFamily) => ensureFontLoaded(fontFamily)));
 };
 
-void ensureFontsLoaded(['Barlow', ...Object.values(Font)]);
+void ensureFontsLoaded(['Pretendard Variable', 'Barlow', ...Object.values(Font)]);
 
 export { ensureFontLoaded, ensureFontsLoaded };
 export default Font;

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import Photo from '../../../core/photo';
+import { SafeStorage } from '../../../utils/safe-storage';
 
 export interface LoadingProgress {
   current: number;
@@ -14,15 +15,13 @@ const DEFAULT_LOADING_PROGRESS: LoadingProgress = {
 };
 
 const getStoredNumber = (key: string, fallback: number, min?: number): number => {
-  const rawValue = localStorage.getItem(key);
-  const parsedValue = rawValue ? Number(rawValue) : fallback;
-  const value = Number.isFinite(parsedValue) ? parsedValue : fallback;
+  const value = SafeStorage.getNumberItem(key, fallback);
   return min === undefined ? value : Math.max(value, min);
 };
 
 const setStoredNumber = (key: string, value: number, min?: number): number => {
   const nextValue = min === undefined ? value : Math.max(value, min);
-  localStorage.setItem(key, String(nextValue));
+  SafeStorage.setNumberItem(key, nextValue);
   return nextValue;
 };
 
@@ -32,10 +31,9 @@ type Store = {
 
   loading: boolean;
   setLoading: (loading: boolean) => void;
-  
+
   loadingProgress: LoadingProgress;
   setLoadingProgress: (progress: LoadingProgress) => void;
-  resetLoadingProgress: () => void;
 
   backgroundColor: string;
   setBackgroundColor: (backgroundColor: string) => void;
@@ -70,21 +68,20 @@ export const useStore = create<Store>((set) => ({
   setPhotos: (photos) => set({ photos }),
 
   loading: false,
-  setLoading: (loading) => set({ loading }),
+  setLoading: (loading) => set({ loading, loadingProgress: DEFAULT_LOADING_PROGRESS }),
 
   loadingProgress: DEFAULT_LOADING_PROGRESS,
   setLoadingProgress: (progress) => set({ loadingProgress: progress }),
-  resetLoadingProgress: () => set({ loadingProgress: DEFAULT_LOADING_PROGRESS }),
 
-  backgroundColor: localStorage.getItem('lab:backgroundColor') || '#ffffff',
+  backgroundColor: SafeStorage.getItem('lab:backgroundColor', '') || '#ffffff',
   setBackgroundColor: (backgroundColor) => {
-    localStorage.setItem('lab:backgroundColor', backgroundColor);
+    SafeStorage.setItem('lab:backgroundColor', backgroundColor);
     set({ backgroundColor });
   },
 
-  ratio: localStorage.getItem('lab:ratio') || '4:5',
+  ratio: SafeStorage.getItem('lab:ratio', '') || '4:5',
   setRatio: (ratio) => {
-    localStorage.setItem('lab:ratio', ratio);
+    SafeStorage.setItem('lab:ratio', ratio);
     set({ ratio });
   },
 

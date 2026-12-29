@@ -1,4 +1,5 @@
 import { Tags } from 'exifreader';
+import { getShortMakerName } from '../../utils/short-maker-name';
 
 const KNOWN_35MM_SCALE_FACTORS: Record<string, number> = {
   'canon|canon powershot v1': 50 / 25.6,
@@ -34,6 +35,38 @@ const getTagNumber = (tag: NumericTagLike | undefined): number | undefined => {
   return undefined;
 };
 
+const getIsoValue = (tag: NumericTagLike | undefined): number | undefined => {
+  const value = tag?.value;
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return Math.round(value);
+  }
+
+  if (Array.isArray(value)) {
+    const firstValid = value.find((item): item is number => typeof item === 'number' && Number.isFinite(item) && item > 0);
+    if (firstValid !== undefined) {
+      return Math.round(firstValid);
+    }
+  }
+
+  if (typeof tag?.description === 'string') {
+    const parsed = Number(tag.description.match(/\d+/)?.[0]);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.round(parsed);
+    }
+  }
+
+  return undefined;
+};
+
+const stripLeadingBrand = (model: string, prefix: string): string => {
+  if (!prefix) return model;
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = new RegExp(`^${escaped}(?:[\\s-]+|$)`, 'i');
+  if (!pattern.test(model)) return model;
+  const stripped = model.replace(pattern, '').trim();
+  return stripped || model;
+};
+
 const formatFocalLength = (value: number): string => {
   const roundedInteger = Math.round(value);
   if (Math.abs(value - roundedInteger) < 0.05) {
@@ -41,6 +74,15 @@ const formatFocalLength = (value: number): string => {
   }
 
   return `${Number(value.toFixed(1))}mm`;
+};
+
+const formatTakenAt = (description: string | undefined): string | undefined => {
+  const match = description?.trim().match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}:\d{2}:\d{2})/);
+  if (!match || Number(match[2]) < 1 || Number(match[2]) > 12 || Number(match[3]) < 1 || Number(match[3]) > 31) {
+    return undefined;
+  }
+
+  return `${match[1]}-${match[2]}-${match[3]} ${match[4]}`;
 };
 
 const getKnown35mmScaleFactor = (make: string | undefined, model: string | undefined): number | undefined => {
@@ -57,18 +99,18 @@ class ExifMetadata {
   public fNumber: string | undefined;
   public iso: string | undefined;
   public exposureTime: string | undefined;
-  public thumbnail: string | undefined;
   public takenAt: string | undefined;
 
   constructor(metadata: Tags) {
     const make = metadata?.Make?.description?.trim();
-    let model = metadata?.Model?.description?.trim();
+    const rawModel = metadata?.Model?.description?.trim();
+    let model = rawModel;
 
     if (make && model) {
-      const makeLower = make.toLowerCase();
-      const modelLower = model.toLowerCase();
-      if (modelLower.startsWith(makeLower)) {
-        model = model.slice(make.length).trim();
+      model = stripLeadingBrand(model, make);
+      const shortMake = getShortMakerName(make);
+      if (shortMake && shortMake.toLowerCase() !== make.toLowerCase()) {
+        model = stripLeadingBrand(model, shortMake);
       }
     }
 
@@ -79,16 +121,17 @@ class ExifMetadata {
     const focalLength = focalLengthValue ? formatFocalLength(focalLengthValue) : metadata?.FocalLength?.description?.replace(' mm', 'mm');
     const focalLength35mmFilmValue = getTagNumber(metadata?.FocalLengthIn35mmFilm);
     const uprightFocalLength35mmValue = getTagNumber(metadata?.UprightFocalLength35mm);
-    const known35mmScaleFactor = getKnown35mmScaleFactor(make, model);
+    const known35mmScaleFactor = getKnown35mmScaleFactor(make, rawModel) ?? getKnown35mmScaleFactor(make, model);
     const focalLengthIn35mmValue = focalLength35mmFilmValue || uprightFocalLength35mmValue || (focalLengthValue && known35mmScaleFactor ? focalLengthValue * known35mmScaleFactor : undefined);
     const focalLengthIn35mm = focalLengthIn35mmValue ? formatFocalLength(focalLengthIn35mmValue) : undefined;
-    const fNumber = metadata?.FNumber?.description?.substring(0, 5)?.replace('f/', 'F');
+    const fNumber = metadata?.FNumber?.description?.replace('f/', 'F');
 
-    let lensInfo: string | undefined = metadata?.LensModel?.description ||
-                   metadata?.LensSpec?.description ||
-                   metadata?.LensSpecification?.description ||
-                   metadata?.Lens?.description ||
-                   metadata?.LensInfo?.description;
+    let lensInfo: string | undefined =
+      metadata?.LensModel?.description ||
+      metadata?.LensSpec?.description ||
+      metadata?.LensSpecification?.description ||
+      metadata?.Lens?.description ||
+      metadata?.LensInfo?.description;
 
     if (lensInfo === '8.8-25.7 mm f/2.8' || lensInfo === '8.8-25.7 mm f/1.8-2.8') {
       lensInfo = '24-70mm F1.8-2.8';
@@ -103,19 +146,14 @@ class ExifMetadata {
       lensInfo = fallbackLens || undefined;
     }
 
-    this.lensModel = this.model ? lensInfo?.replace(this.model, '')?.trim() : lensInfo;
+    this.lensModel = this.model && this.model.length >= 2 ? lensInfo?.replace(this.model, '')?.trim() : lensInfo;
     this.focalLength = focalLength;
     this.focalLengthIn35mm = focalLengthIn35mm;
     this.fNumber = fNumber;
-    this.iso = metadata?.ISOSpeedRatings?.value ? 'ISO' + metadata?.ISOSpeedRatings?.value?.toString() : undefined;
+    const isoValue = getIsoValue(metadata?.ISOSpeedRatings) ?? getIsoValue((metadata as Record<string, NumericTagLike | undefined>)?.PhotographicSensitivity);
+    this.iso = isoValue !== undefined ? `ISO${isoValue}` : undefined;
     this.exposureTime = metadata?.ExposureTime?.description ? metadata?.ExposureTime?.description + 's' : undefined;
-    this.thumbnail = metadata?.Thumbnail?.base64 ? 'data:image/jpg;base64,' + metadata?.Thumbnail?.base64 : undefined;
-
-    if (metadata?.DateTimeOriginal?.description) {
-      const yyyymmdd = metadata.DateTimeOriginal.description.split(' ')[0].split(':').join('-');
-      const hhmmss = metadata.DateTimeOriginal.description.split(' ')[1];
-      this.takenAt = `${yyyymmdd} ${hhmmss}`;
-    }
+    this.takenAt = formatTakenAt(metadata?.DateTimeOriginal?.description);
   }
 }
 

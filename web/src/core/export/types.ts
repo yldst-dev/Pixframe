@@ -15,5 +15,6 @@ export interface EncodedExportFile {
 export interface ExportProgress {
   current: number;
   currentFileName: string;
+  failedCount?: number;
   total: number;
 }

@@ -3,6 +3,7 @@ import { Store } from '../../store';
 import sandbox from '../../core/drawing/sandbox';
 import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
+import shrinkToFit from '../shrink-to-fit';
 
 const SHOT_ON_ONE_LINE_OPTIONS: ThemeOption[] = [
   { id: 'BACKGROUND_COLOR', type: 'color', default: '#ffffff', description: '#ffffff is white, #000000 is black' },
@@ -32,37 +33,42 @@ const SHOT_ON_ONE_LINE_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput,
   const context = canvas.getContext('2d')!;
   context.fillStyle = TEXT_COLOR;
   context.textBaseline = 'middle';
-  context.font = `normal 100 ${FONT_SIZE}px Barlow`;
-  context.textAlign = 'right';
-
-  if (!store.disableExposureMeter) {
-    context.fillText(
-      [`${photo.iso}`, `${photo.focalLength}`, `${photo.fNumber}`, `${photo.exposureTime}`]
-        .filter(Boolean)
-        .map((value) => value.trim())
-        .join('  '),
-      canvas.width - FONT_SIZE,
-      canvas.height - PADDING_BOTTOM / 2
-    );
-  }
-
-  context.textAlign = 'left';
-  context.font = `normal 100 ${FONT_SIZE}px Barlow`;
-  context.fillText(`Shot on  `, FONT_SIZE, canvas.height - PADDING_BOTTOM / 2);
-  const shotOnWidth = context.measureText('Shot on  ').width;
 
   // For portrait images, hide maker name to avoid duplication (e.g., "RICOH RICOH GR III")
   const isPortrait = photo.image.height > photo.image.width;
 
-  context.font = `normal 500 ${FONT_SIZE}px Barlow`;
-  context.fillText(
-    [isPortrait ? '' : photo.make, photo.model, photo.lensModel]
-      .filter(Boolean)
-      .map((value) => value!.trim())
-      .join(' '),
-    shotOnWidth + FONT_SIZE,
-    canvas.height - PADDING_BOTTOM / 2
-  );
+  const exposureText = store.disableExposureMeter
+    ? ''
+    : [`${photo.iso}`, `${photo.focalLength}`, `${photo.fNumber}`, `${photo.exposureTime}`]
+        .filter(Boolean)
+        .map((value) => value.trim())
+        .join('  ');
+  const modelText = [isPortrait ? '' : photo.make, photo.model, photo.lensModel]
+    .filter(Boolean)
+    .map((value) => value!.trim())
+    .join(' ');
+
+  const widthOf = (weight: number, size: number, text: string) => {
+    context.font = `normal ${weight} ${size}px Barlow`;
+    return context.measureText(text).width;
+  };
+  const maxLineWidth = canvas.width - FONT_SIZE * 2 - (exposureText ? FONT_SIZE : 0);
+  const fontSize = shrinkToFit(FONT_SIZE, (size) => widthOf(100, size, 'Shot on  ') + widthOf(500, size, modelText) + widthOf(100, size, exposureText) > maxLineWidth);
+
+  context.font = `normal 100 ${fontSize}px Barlow`;
+  context.textAlign = 'right';
+
+  if (!store.disableExposureMeter) {
+    context.fillText(exposureText, canvas.width - FONT_SIZE, canvas.height - PADDING_BOTTOM / 2);
+  }
+
+  context.textAlign = 'left';
+  context.font = `normal 100 ${fontSize}px Barlow`;
+  context.fillText(`Shot on  `, FONT_SIZE, canvas.height - PADDING_BOTTOM / 2);
+  const shotOnWidth = context.measureText('Shot on  ').width;
+
+  context.font = `normal 500 ${fontSize}px Barlow`;
+  context.fillText(modelText, shotOnWidth + FONT_SIZE, canvas.height - PADDING_BOTTOM / 2);
 
   return canvas;
 };

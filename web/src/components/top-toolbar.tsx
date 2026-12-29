@@ -1,180 +1,113 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStore } from '../store';
+import { IoHelpCircleOutline } from 'react-icons/io5';
 import DownloadIcon from '../icons/download.icon';
 import GitHubIcon from '../icons/github.icon';
-import PfLoader from './ui/pf-loader';
-import themes, { useThemeStore } from '../themes';
+import ImageIcon from '../icons/image.icon';
+import SettingsIcon from '../icons/settings.icon';
+import { usePhotoStore } from '../stores/photo-store';
+import { useSettingsStore } from '../stores/settings-store';
+import { useUIStore } from '../stores/ui-store';
 import Button from './ui/button';
 import IconButton from './ui/icon-button';
-import SettingsIcon from '../icons/settings.icon';
-import ImageIcon from '../icons/image.icon';
 import DownloadSettingsModal from './settings/download-settings-modal';
-import { createObjectUrl, revokeObjectUrl } from '../core/export/blob';
-import { exportPhotosSequentially } from '../core/export/sequential-photo-export';
-import { resolveThemeOptions } from '../core/export/theme-options';
-import { ZipWriter } from '../core/export/zip';
+import ExportProgressDialog from './export-progress-dialog';
+import { useDownloadAll } from '../hooks/use-download-all';
 
 interface TopToolbarProps {
-  isPhotoSidebarOpen: boolean;
-  setIsPhotoSidebarOpen: (isOpen: boolean) => void;
+  isPhotoPanelOpen: boolean;
+  onTogglePhotoPanel: () => void;
   isSettingsPanelOpen: boolean;
-  setIsSettingsPanelOpen: (isOpen: boolean) => void;
+  onToggleSettingsPanel: () => void;
+  onOpenShortcuts: () => void;
 }
 
-const TopToolbar: React.FC<TopToolbarProps> = ({
-  isPhotoSidebarOpen,
-  setIsPhotoSidebarOpen,
-  isSettingsPanelOpen,
-  setIsSettingsPanelOpen
-}) => {
-    const { t } = useTranslation();
-    const store = useStore();
-    const { photos, selectedThemeName } = store;
-    const themeStore = useThemeStore();
-    const [showDownloadModal, setShowDownloadModal] = React.useState(false);
-    const [downloadProgress, setDownloadProgress] = React.useState({ current: 0, total: 0 });
-    const [isDownloadSettingsOpen, setIsDownloadSettingsOpen] = React.useState(false);
-    const [isConfirmingDownload, setIsConfirmingDownload] = React.useState(false);
+const REPOSITORY_URL = 'https://github.com/yldst-dev/Pixframe';
 
-    const canDownloadAll = photos.length > 0 && Boolean(selectedThemeName);
+const TopToolbar: React.FC<TopToolbarProps> = ({ isPhotoPanelOpen, onTogglePhotoPanel, isSettingsPanelOpen, onToggleSettingsPanel, onOpenShortcuts }) => {
+  const { t } = useTranslation();
+  const photoCount = usePhotoStore((state) => state.photos.length);
+  const selectedThemeName = useSettingsStore((state) => state.selectedThemeName);
+  const settingsTab = useUIStore((state) => state.settingsTab);
+  const [isSummaryOpen, setIsSummaryOpen] = useState(false);
+  const { progress, isCancelling, isExporting, start: startDownloadAll, cancel: cancelDownloadAll } = useDownloadAll();
+  const wasExportingRef = useRef(false);
+  const lastSettingsTabRef = useRef(settingsTab);
+  const downloadButtonRef = useRef<HTMLButtonElement>(null);
 
-    const handleDownloadAll = async () => {
-        if (!selectedThemeName || photos.length === 0) return;
-        
-        setShowDownloadModal(true);
-        setDownloadProgress({ current: 0, total: photos.length });
-        
-        try {
-            const selectedTheme = themes.find(theme => theme.name === selectedThemeName);
-            if (!selectedTheme) {
-                throw new Error(`Theme "${selectedThemeName}" not found`);
-            }
+  const canDownloadAll = photoCount > 0 && Boolean(selectedThemeName) && !isExporting;
 
-            const themeOptions = resolveThemeOptions(selectedTheme.options, themeStore.option);
+  useEffect(() => {
+    if (wasExportingRef.current && !isExporting) downloadButtonRef.current?.focus();
+    wasExportingRef.current = isExporting;
+  }, [isExporting]);
 
-            const zip = new ZipWriter();
-            for await (const file of exportPhotosSequentially({
-                onProgress: (progress) => {
-                    setDownloadProgress({ current: progress.current, total: progress.total });
-                },
-                photos,
-                store,
-                themeFunc: selectedTheme.func,
-                themeName: selectedThemeName,
-                themeOptions,
-            })) {
-                zip.addFile(file);
-            }
-            const zipBlob = await zip.finalize();
-            
-            const themeName = selectedThemeName.replace(/\s+/g, '_').toLowerCase();
-            const zipFileName = `exif_frames_${themeName}_${photos.length}photos.zip`;
-            
-            const link = document.createElement('a');
-            link.href = createObjectUrl(zipBlob);
-            link.download = zipFileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            revokeObjectUrl(link.href);
-            
-        } catch (error) {
-            console.error('Download failed:', error);
-            alert(t('error.download_failed', 'Download failed. Please try again.'));
-        } finally {
-            setShowDownloadModal(false);
-            setDownloadProgress({ current: 0, total: 0 });
-        }
-    };
+  useEffect(() => {
+    if (lastSettingsTabRef.current === settingsTab) return;
+    lastSettingsTabRef.current = settingsTab;
+    setIsSummaryOpen(false);
+  }, [settingsTab]);
 
-    const handleOpenDownloadSettings = () => {
-        if (!canDownloadAll) return;
-        setIsDownloadSettingsOpen(true);
-    };
+  const handleConfirmDownload = () => startDownloadAll(() => setIsSummaryOpen(false));
 
-    const handleConfirmDownloadAll = async () => {
-        if (!canDownloadAll || isConfirmingDownload) return;
-        setIsConfirmingDownload(true);
-        setIsDownloadSettingsOpen(false);
-        await handleDownloadAll();
-        setIsConfirmingDownload(false);
-    };
+  return (
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-background px-4">
+      <div className="flex items-center gap-3">
+        <IconButton
+          onClick={onTogglePhotoPanel}
+          variant={isPhotoPanelOpen ? 'primary' : 'outline'}
+          aria-pressed={isPhotoPanelOpen}
+          tooltip={isPhotoPanelOpen ? t('toolbar.hide-photos', 'Hide photos') : t('toolbar.show-photos', 'Show photos')}
+        >
+          <ImageIcon size={18} />
+        </IconButton>
 
-    return (
-        <header className="bg-background border-b border-border h-14 flex items-center px-4 justify-between shrink-0 z-30 relative">
-            <div className="flex items-center space-x-4">
-                <IconButton 
-                  onClick={() => setIsPhotoSidebarOpen(!isPhotoSidebarOpen)}
-                  variant={isPhotoSidebarOpen ? 'primary' : 'outline'}
-                  size="sm"
-                  tooltip={t('toolbar.toggle_sidebar', 'Toggle Sidebar')}
-                >
-                  <ImageIcon size={18} />
-                </IconButton>
+        <div className="flex items-center gap-2">
+          <img src="/logo.png" alt="" className="h-8 w-8 dark:invert" />
+          <h1 className="text-[20px] font-semibold leading-7 tracking-tight">PixFrame</h1>
+        </div>
+      </div>
 
-                <div className="flex items-center space-x-2">
-                    <img src="/logo.png" alt="PixFrame" className="w-8 h-8" />
-                    <h1 className="text-xl font-bold tracking-tight uppercase">PixFrame</h1>
-                </div>
-            </div>
+      <div className="flex items-center gap-2">
+        <IconButton variant="ghost" onClick={() => window.open(REPOSITORY_URL, '_blank', 'noopener,noreferrer')} tooltip={t('toolbar.github', 'GitHub repository')}>
+          <GitHubIcon size={18} />
+        </IconButton>
+        <IconButton variant="ghost" onClick={onOpenShortcuts} tooltip={t('toolbar.shortcuts', 'Keyboard shortcuts')}>
+          <IoHelpCircleOutline size={18} />
+        </IconButton>
 
-            <div className="flex items-center space-x-3">
-                <IconButton
-                    variant="outline"
-                    size="sm"
-                    onClick={() => window.open('https://github.com/yldst-dev/Pixframe', '_blank')}
-                >
-                    <GitHubIcon size={18} />
-                </IconButton>
+        <div className="mx-2 h-6 w-px bg-border" aria-hidden="true" />
 
-                <div className="h-6 w-px bg-border mx-2" />
+        <Button ref={downloadButtonRef} variant="primary" onClick={() => setIsSummaryOpen(true)} disabled={!canDownloadAll}>
+          <DownloadIcon size={16} />
+          {t('toolbar.download-all', 'Download all')}
+          {photoCount > 0 && <span className="tabular-nums text-primary-foreground/70">{photoCount}</span>}
+        </Button>
 
-                <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={handleOpenDownloadSettings}
-                    disabled={!canDownloadAll}
-                    className="uppercase text-xs font-bold tracking-wide"
-                >
-                    <span className="mr-2"><DownloadIcon size={14} /></span>
-                    {t('toolbar.download_all', 'Download All')}
-                </Button>
+        <div className="mx-2 h-6 w-px bg-border" aria-hidden="true" />
 
-                <div className="h-6 w-px bg-border mx-2" />
+        <IconButton
+          onClick={onToggleSettingsPanel}
+          variant={isSettingsPanelOpen ? 'primary' : 'outline'}
+          aria-pressed={isSettingsPanelOpen}
+          tooltip={isSettingsPanelOpen ? t('toolbar.hide-settings', 'Hide settings') : t('toolbar.show-settings', 'Show settings')}
+        >
+          <SettingsIcon size={18} />
+        </IconButton>
+      </div>
 
-                <IconButton 
-                  onClick={() => setIsSettingsPanelOpen(!isSettingsPanelOpen)}
-                  variant={isSettingsPanelOpen ? 'primary' : 'outline'}
-                  size="sm"
-                  tooltip={t('toolbar.toggle_settings', 'Toggle Settings')}
-                >
-                  <SettingsIcon size={18} />
-                </IconButton>
-            </div>
-
-            {showDownloadModal && (
-                <div className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-sm flex items-center justify-center">
-                    <div className="bg-card border border-border p-8 max-w-sm w-full shadow-2xl flex flex-col items-center">
-                        <PfLoader className="w-10 h-10 text-primary mb-4" />
-                        <h3 className="text-lg font-bold mb-2 uppercase tracking-tight">{t('download.preparing', 'Preparing Download...')}</h3>
-                        <p className="text-sm text-muted-foreground font-mono">
-                            {downloadProgress.current} / {downloadProgress.total}
-                        </p>
-                    </div>
-                </div>
-            )}
-            <DownloadSettingsModal
-                isOpen={isDownloadSettingsOpen}
-                onClose={() => setIsDownloadSettingsOpen(false)}
-                onConfirm={handleConfirmDownloadAll}
-                confirmLabel={t('toolbar.download_all', 'Download All')}
-                isConfirmDisabled={!canDownloadAll}
-                isConfirmLoading={isConfirmingDownload}
-            />
-        </header>
-    );
+      <DownloadSettingsModal
+        isOpen={isSummaryOpen}
+        onClose={() => setIsSummaryOpen(false)}
+        onConfirm={handleConfirmDownload}
+        confirmLabel={t('toolbar.download-all', 'Download all')}
+        isConfirmDisabled={!canDownloadAll}
+        isConfirmLoading={isExporting}
+        photoCount={photoCount}
+      />
+      <ExportProgressDialog isOpen={isExporting} progress={progress} isCancelling={isCancelling} onCancel={cancelDownloadAll} />
+    </header>
+  );
 };
 
 export default TopToolbar;

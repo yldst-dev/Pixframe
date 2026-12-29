@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Releases & Downloads
+    url: https://github.com/yldst-dev/Pixframe/releases
+    about: 최신 Android APK, iOS AltStore IPA 및 변경 내역을 확인합니다.

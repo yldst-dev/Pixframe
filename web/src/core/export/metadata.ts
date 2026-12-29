@@ -4,6 +4,7 @@ export interface ExportExifMetadata {
   exposureTime?: string;
   fNumber?: string;
   focalLength?: string;
+  focalLengthIn35mm?: string;
   iso?: string;
   lensModel?: string;
   make?: string;
@@ -242,6 +243,10 @@ const parseExposure = (value: string | undefined): Uint8Array | null => {
     const numerator = Number(fraction[1]);
     const denominator = Number(fraction[2]);
     if (Number.isFinite(numerator) && Number.isFinite(denominator) && numerator > 0 && denominator > 0) {
+      if (Number.isInteger(numerator) && Number.isInteger(denominator) && numerator <= 0xffffffff && denominator <= 0xffffffff) {
+        const divisor = gcd(numerator, denominator);
+        return rationalValue(Math.round(numerator / divisor), Math.round(denominator / divisor));
+      }
       return rationalFromDecimal(numerator / denominator, 1000000);
     }
   }
@@ -250,9 +255,36 @@ const parseExposure = (value: string | undefined): Uint8Array | null => {
   return rationalFromDecimal(decimal, 1000000);
 };
 
-const dateTimeOriginalValue = (value: string | undefined): Uint8Array | null => {
-  const normalized = value?.trim().replace(/^(\d{4})-(\d{2})-(\d{2})/, '$1:$2:$3');
-  return asciiValue(normalized);
+const EXIF_DATE_PATTERN = /^(\d{4})(?:-|:|\/)(\d{2})(?:-|:|\/)(\d{2})(?:(?:T| )(\d{2}):(\d{2})(?::(\d{2}))?)?/;
+
+const formatExifDate = (value: string | undefined): string | undefined => {
+  const match = value?.trim().match(EXIF_DATE_PATTERN);
+  if (!match) {
+    return undefined;
+  }
+
+  const [year, month, day, hour = '00', minute = '00', second = '00'] = match.slice(1);
+  const isValid = Number(month) >= 1 && Number(month) <= 12 && Number(day) >= 1 && Number(day) <= 31 && Number(hour) <= 23 && Number(minute) <= 59 && Number(second) <= 59;
+  return isValid ? `${year}:${month}:${day} ${hour}:${minute}:${second}` : undefined;
+};
+
+const dateTimeOriginalValue = (value: string | undefined): Uint8Array | null => asciiValue(formatExifDate(value));
+
+const isoEntry = (iso: number | null): TiffEntry | null => {
+  if (!iso) {
+    return null;
+  }
+
+  if (iso <= 0xffff) {
+    return { tag: 0x8827, type: 3, count: 1, data: shortValue(iso) };
+  }
+
+  return iso <= 0xffffffff ? { tag: 0x8827, type: 4, count: 1, data: longValue(iso) } : null;
+};
+
+const focalLengthIn35mmEntry = (value: string | undefined): TiffEntry | null => {
+  const focalLength = Math.round(parseNumber(value) ?? 0);
+  return focalLength > 0 && focalLength <= 0xffff ? { tag: 0xa405, type: 3, count: 1, data: shortValue(focalLength) } : null;
 };
 
 const makeEntry = (tag: number, type: number, count: number, data: Uint8Array | null): TiffEntry | null =>
@@ -302,9 +334,10 @@ const createExifPayloadFromMetadata = (metadata?: ExportExifMetadata): Uint8Arra
   const exifEntries = [
     makeEntry(0x829a, 5, 1, exposureTime),
     makeEntry(0x829d, 5, 1, fNumber ? rationalFromDecimal(fNumber, 100) : null),
-    makeEntry(0x8827, 3, 1, iso ? shortValue(iso) : null),
+    isoEntry(iso),
     makeEntry(0x9003, 2, dateTimeOriginal?.length ?? 0, dateTimeOriginal),
     makeEntry(0x920a, 5, 1, focalLength ? rationalFromDecimal(focalLength, 100) : null),
+    focalLengthIn35mmEntry(metadata.focalLengthIn35mm),
     makeEntry(0xa434, 2, lensModel?.length ?? 0, lensModel),
   ].filter((entry): entry is TiffEntry => Boolean(entry));
 
@@ -390,6 +423,112 @@ const normalizeExifOrientation = (payload: Uint8Array): Uint8Array => {
   }
 
   return normalized;
+};
+
+const writeExifLongValue = (bytes: Uint8Array, offset: number, value: number, littleEndian: boolean): void => {
+  if (littleEndian) {
+    writeUint32LE(bytes, offset, value);
+    return;
+  }
+  writeUint32BE(bytes, offset, value);
+};
+
+export interface ExifOutputSize {
+  height: number;
+  width: number;
+}
+
+interface TiffContext {
+  bytes: Uint8Array;
+  littleEndian: boolean;
+  tiffOffset: number;
+}
+
+interface IfdLayout {
+  entryOffsets: number[];
+  nextPointerOffset: number;
+}
+
+const openTiff = (bytes: Uint8Array): TiffContext | null => {
+  const tiffOffset = hasExifPrefix(bytes) ? EXIF_PREFIX.length : 0;
+  if (bytes.length < tiffOffset + 8) {
+    return null;
+  }
+
+  const littleEndian = bytes[tiffOffset] === 0x49 && bytes[tiffOffset + 1] === 0x49;
+  const bigEndian = bytes[tiffOffset] === 0x4d && bytes[tiffOffset + 1] === 0x4d;
+  if ((!littleEndian && !bigEndian) || readExifUint16(bytes, tiffOffset + 2, littleEndian) !== 42) {
+    return null;
+  }
+
+  return { bytes, littleEndian, tiffOffset };
+};
+
+const readIfdLayout = (tiff: TiffContext, relativeOffset: number): IfdLayout | null => {
+  const ifdOffset = tiff.tiffOffset + relativeOffset;
+  if (relativeOffset < 8 || ifdOffset + 2 > tiff.bytes.length) {
+    return null;
+  }
+
+  const entryCount = readExifUint16(tiff.bytes, ifdOffset, tiff.littleEndian);
+  const nextPointerOffset = ifdOffset + 2 + entryCount * 12;
+  if (nextPointerOffset + 4 > tiff.bytes.length) {
+    return null;
+  }
+
+  return { entryOffsets: Array.from({ length: entryCount }, (_, index) => ifdOffset + 2 + index * 12), nextPointerOffset };
+};
+
+const findIfdEntry = (tiff: TiffContext, ifd: IfdLayout, tag: number): number | undefined => ifd.entryOffsets.find((entryOffset) => readExifUint16(tiff.bytes, entryOffset, tiff.littleEndian) === tag);
+
+const createDimensionWriter = (tiff: TiffContext, ifd: IfdLayout, tag: number, value: number): (() => void) | null => {
+  const entryOffset = findIfdEntry(tiff, ifd, tag);
+  if (entryOffset === undefined || !Number.isInteger(value) || value <= 0 || readExifUint32(tiff.bytes, entryOffset + 4, tiff.littleEndian) !== 1) {
+    return null;
+  }
+
+  const type = readExifUint16(tiff.bytes, entryOffset + 2, tiff.littleEndian);
+  if (type === 3 && value <= 0xffff) {
+    return () => writeExifShortValue(tiff.bytes, entryOffset + 8, value, tiff.littleEndian);
+  }
+  if (type === 4) {
+    return () => writeExifLongValue(tiff.bytes, entryOffset + 8, value, tiff.littleEndian);
+  }
+  return null;
+};
+
+const refreshSourceExif = (payload: Uint8Array, outputSize: ExifOutputSize | undefined): Uint8Array => {
+  const refreshed = payload.slice();
+  const tiff = openTiff(refreshed);
+  if (!tiff) {
+    return refreshed;
+  }
+
+  const ifd0 = readIfdLayout(tiff, readExifUint32(refreshed, tiff.tiffOffset + 4, tiff.littleEndian));
+  if (!ifd0) {
+    return refreshed;
+  }
+
+  writeExifLongValue(refreshed, ifd0.nextPointerOffset, 0, tiff.littleEndian);
+
+  const exifPointer = findIfdEntry(tiff, ifd0, 0x8769);
+  if (!outputSize || exifPointer === undefined || readExifUint16(refreshed, exifPointer + 2, tiff.littleEndian) !== 4) {
+    return refreshed;
+  }
+
+  const exifIfd = readIfdLayout(tiff, readExifUint32(refreshed, exifPointer + 8, tiff.littleEndian));
+  if (!exifIfd) {
+    return refreshed;
+  }
+
+  const writers = [createDimensionWriter(tiff, exifIfd, 0xa002, outputSize.width), createDimensionWriter(tiff, exifIfd, 0xa003, outputSize.height)].filter(
+    (writer): writer is () => void => writer !== null,
+  );
+  if (writers.length === 2) {
+    writers.forEach((write) => write());
+  }
+
+  return refreshed;
 };
 
 const removeJpegExifSegments = (bytes: Uint8Array): Uint8Array => {
@@ -527,12 +666,20 @@ const insertPngExif = (blobBytes: Uint8Array, payload: Uint8Array): Uint8Array =
   return concatBytes(parts);
 };
 
-export const applyExifMetadata = async (blob: Blob, sourceFile: File, format: ExportFormat, maintainExif: boolean, fallbackMetadata?: ExportExifMetadata): Promise<Blob> => {
+export const applyExifMetadata = async (
+  blob: Blob,
+  sourceFile: File,
+  format: ExportFormat,
+  maintainExif: boolean,
+  fallbackMetadata?: ExportExifMetadata,
+  outputSize?: ExifOutputSize,
+): Promise<Blob> => {
   if (!maintainExif) {
     return blob;
   }
 
-  const exifPayload = (await readExifPayload(sourceFile)) ?? createExifPayloadFromMetadata(fallbackMetadata);
+  const sourcePayload = await readExifPayload(sourceFile);
+  const exifPayload = sourcePayload ? refreshSourceExif(sourcePayload, outputSize) : createExifPayloadFromMetadata(fallbackMetadata);
   if (!exifPayload) {
     return blob;
   }

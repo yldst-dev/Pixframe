@@ -1,4 +1,3 @@
-import { Icon } from 'konsta/react';
 import { IoImagesOutline } from 'react-icons/io5';
 
 interface ImageIconProps {
@@ -6,7 +5,7 @@ interface ImageIconProps {
 }
 
 const ImageIcon = ({ size }: ImageIconProps) => {
-  return <Icon ios={<IoImagesOutline size={size} />} />;
+  return <IoImagesOutline size={size} />;
 };
 
 export default ImageIcon;

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface ToggleProps {
   checked: boolean;
@@ -7,69 +7,53 @@ interface ToggleProps {
   description?: string;
   disabled?: boolean;
   size?: 'sm' | 'md';
+  id?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }
 
-const Toggle: React.FC<ToggleProps> = ({ 
-  checked, 
-  onChange, 
-  label, 
-  description, 
-  disabled = false,
-  size = 'md'
-}) => {
-  const toggleSizes = {
-    sm: {
-      switch: 'w-8 h-5',
-      thumb: 'w-3 h-3',
-      translate: checked ? 'translate-x-3' : 'translate-x-0.5'
-    },
-    md: {
-      switch: 'w-10 h-6',
-      thumb: 'w-4 h-4',
-      translate: checked ? 'translate-x-4' : 'translate-x-0.5'
-    }
-  };
+const SIZES = {
+  sm: { track: 'h-5 w-8', thumb: 'h-3 w-3', shift: 'translate-x-3' },
+  md: { track: 'h-6 w-10', thumb: 'h-4 w-4', shift: 'translate-x-4' },
+};
 
-  const currentSize = toggleSizes[size];
+const Toggle: React.FC<ToggleProps> = ({ checked, onChange, label, description, disabled = false, size = 'md', id, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy }) => {
+  const generatedId = useId();
+  const switchId = id ?? `${generatedId}-switch`;
+  const labelId = `${generatedId}-label`;
+  const descriptionId = `${generatedId}-description`;
+  const currentSize = SIZES[size];
 
   return (
-    <div className="flex items-start space-x-3" onClick={() => !disabled && onChange(!checked)}>
-      <div className="relative flex items-center">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={checked}
-          disabled={disabled}
-          className={`
-            relative inline-flex shrink-0 cursor-pointer border-2 transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-0
-            ${checked 
-              ? 'bg-primary border-primary' 
-              : 'bg-input border-input'
-            }
-            ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
-            ${currentSize.switch}
-          `}
-        >
-          <span
-            className={`
-              pointer-events-none inline-block bg-background shadow-none
-              transform ring-0 transition duration-200 ease-in-out
-              ${currentSize.thumb} ${currentSize.translate}
-              mt-[2px]
-            `}
-          />
-        </button>
-      </div>
-      
+    <div className="flex min-h-11 items-center gap-3 py-1">
+      <button
+        type="button"
+        role="switch"
+        id={switchId}
+        aria-checked={checked}
+        aria-label={label ? undefined : ariaLabel}
+        aria-labelledby={label ? labelId : ariaLabelledBy}
+        aria-describedby={description ? descriptionId : undefined}
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex shrink-0 border-2 before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-40 ${currentSize.track} ${
+          checked ? 'border-primary bg-primary' : 'border-muted-foreground bg-background'
+        }`}
+      >
+        <span
+          className={`pointer-events-none absolute left-[2px] top-[2px] transition-transform duration-150 ease-out ${currentSize.thumb} ${checked ? `${currentSize.shift} bg-primary-foreground` : 'translate-x-0 bg-muted-foreground'}`}
+        />
+      </button>
+
       {(label || description) && (
-        <div className="flex-1 min-w-0 cursor-pointer">
+        <div className="min-w-0 flex-1">
           {label && (
-            <label className="block text-sm font-medium text-foreground cursor-pointer select-none">
+            <label id={labelId} htmlFor={switchId} className={`block select-none text-[13px] font-normal leading-5 text-foreground ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}>
               {label}
             </label>
           )}
           {description && (
-            <p className="text-xs text-muted-foreground mt-0.5 select-none">
+            <p id={descriptionId} className="select-none text-xs leading-4 text-muted-foreground">
               {description}
             </p>
           )}

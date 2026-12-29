@@ -24,15 +24,19 @@ const resolveNativePath = async (data: DownloadData): Promise<string> => {
   return await blobToDataUrl(data);
 };
 
+const isGalleryData = (data: DownloadData): boolean => typeof data === 'string' || data.type === '' || data.type.startsWith('image/');
+
 export default async function download(filename: string, data: DownloadData): Promise<void> {
-  if (Capacitor.isNativePlatform()) {
+  const useNativeGallery = Capacitor.isNativePlatform() && isGalleryData(data);
+
+  if (useNativeGallery) {
     const { albums } = await Media.getAlbums();
     if (!albums.map((album) => album.name).includes('EXIF Frame')) {
       await Media.createAlbum({ name: 'EXIF Frame' });
     }
   }
 
-  switch (Capacitor.getPlatform()) {
+  switch (useNativeGallery ? Capacitor.getPlatform() : 'web') {
     case 'ios': {
       const path = await resolveNativePath(data);
       await Media.savePhoto({
@@ -45,8 +49,9 @@ export default async function download(filename: string, data: DownloadData): Pr
 
     case 'android': {
       const path = await resolveNativePath(data);
+      const uniquePrefix = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID().slice(0, 8) : Date.now().toString(36);
       await Media.savePhoto({
-        fileName: Math.random().toString(36).substring(7) + '_' + filename,
+        fileName: `${uniquePrefix}_${filename}`,
         path,
         albumIdentifier: (await Media.getAlbums()).albums.find((album) => album.name === 'EXIF Frame')?.identifier,
       });

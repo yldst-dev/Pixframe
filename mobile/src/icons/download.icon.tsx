@@ -1,4 +1,3 @@
-import { Icon } from 'konsta/react';
 import { IoDownloadOutline } from 'react-icons/io5';
 
 interface DownloadIconProps {
@@ -6,7 +5,7 @@ interface DownloadIconProps {
 }
 
 const DownloadIcon = ({ size }: DownloadIconProps) => {
-  return <Icon ios={<IoDownloadOutline size={size} />} />;
+  return <IoDownloadOutline size={size} />;
 };
 
 export default DownloadIcon;

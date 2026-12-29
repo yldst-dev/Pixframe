@@ -89,6 +89,7 @@ dist/
 # Temporary folders
 tmp/
 temp/
+.playwright-mcp/
 
 # Patent / legal docs (local only)
 특허/

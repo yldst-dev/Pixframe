@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS build
+FROM node:22-bookworm-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS build
 
 WORKDIR /app/web
 
@@ -8,18 +8,12 @@ RUN npm ci
 COPY web ./
 RUN npm run build
 
-FROM nginx:1.27-bookworm
-
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends curl \
-  && rm -rf /var/lib/apt/lists/*
+FROM nginx:1.28-bookworm@sha256:552e7481ca93ffccd046aa658dbbed22caefbc09c66fa7cd247cbb90b8a5c609
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/web/dist /usr/share/nginx/html
 
-RUN chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx \
-  && touch /tmp/nginx.pid \
-  && chown nginx:nginx /tmp/nginx.pid
+RUN chown -R nginx:nginx /var/cache/nginx
 
 USER nginx
 

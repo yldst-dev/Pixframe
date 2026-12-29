@@ -3,7 +3,7 @@ interface PfLoaderProps {
 }
 
 const PfLoader = ({ className }: PfLoaderProps) => (
-  <div className={`pf-loader ${className || ''}`}>
+  <div className={`pf-loader ${className || ''}`} aria-hidden="true">
     <div className="pf-face" />
     <div className="pf-face" />
     <div className="pf-face" />

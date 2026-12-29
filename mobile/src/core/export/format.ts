@@ -18,7 +18,24 @@ export const resolveJpegQuality = (value: number): number => {
   return Math.min(1, Math.max(0.1, normalized));
 };
 
+const stripControlChars = (value: string): string =>
+  Array.from(value)
+    .filter((char) => char.charCodeAt(0) >= 0x20 && char.charCodeAt(0) !== 0x7f)
+    .join('');
+
+export const sanitizeFileNameSegment = (value: string, fallback = 'photo'): string => {
+  const leaf = value.split(/[\\/]/).pop() ?? '';
+  const cleaned = stripControlChars(leaf)
+    .replace(/[<>:"|?*]/g, '_')
+    .replace(/^\.+/, '')
+    .trim();
+  return cleaned || fallback;
+};
+
 export const buildThemedFileName = (originalName: string, themeName: string, extension: string): string => {
-  const baseFileName = originalName.replace(/\.[^/.]+$/, '');
-  return `${baseFileName}_${themeName}.${extension}`;
+  const safeOriginal = sanitizeFileNameSegment(originalName, 'photo');
+  const baseFileName = safeOriginal.replace(/\.[^/.]+$/, '') || 'photo';
+  const safeTheme = sanitizeFileNameSegment(themeName, 'frame');
+  const safeExtension = sanitizeFileNameSegment(extension, 'jpg').replace(/^\.+/, '');
+  return `${baseFileName}_${safeTheme}.${safeExtension}`;
 };

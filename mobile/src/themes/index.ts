@@ -22,8 +22,6 @@ type AcceptInputType = string | number | boolean;
 type ThemeStore = {
   option: Map<string, AcceptInputType>;
   setOption: (key: string, value: AcceptInputType) => void;
-  clearOption: () => void;
-  removeOptions: (keys: string[]) => void;
   replaceOptions: (removeKeys: string[], newOptions: Map<string, AcceptInputType>) => void;
 };
 
@@ -44,29 +42,6 @@ const useThemeStore = create<ThemeStore>((set) => ({
         SafeStorage.setItem('option', JSON.stringify(Array.from(newOption.entries())));
       } catch (error) {
         console.error('Failed to save theme option:', error);
-      }
-      return { ...state, option: newOption };
-    });
-  },
-  clearOption: () => {
-    set((state) => {
-      const newOption = new Map();
-      try {
-        SafeStorage.removeItem('option');
-      } catch (error) {
-        console.error('Failed to clear theme options:', error);
-      }
-      return { ...state, option: newOption };
-    });
-  },
-  removeOptions: (keys) => {
-    set((state) => {
-      const newOption = new Map(state.option);
-      keys.forEach(key => newOption.delete(key));
-      try {
-        SafeStorage.setItem('option', JSON.stringify(Array.from(newOption.entries())));
-      } catch (error) {
-        console.error('Failed to remove theme options:', error);
       }
       return { ...state, option: newOption };
     });

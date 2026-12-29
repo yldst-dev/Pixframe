@@ -5,6 +5,7 @@ import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import Font from '../../fonts';
 import { getShortMakerName } from '../../utils/short-maker-name';
+import shrinkToFit from '../shrink-to-fit';
 
 const TWO_LINE_OPTIONS: ThemeOption[] = [
   { id: 'BACKGROUND_COLOR', type: 'color', default: '#ffffff', description: '#ffffff is white, #000000 is black' },
@@ -82,27 +83,38 @@ const TWO_LINE_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput, store: 
     .join(' ' + DIVIDER + ' ');
 
   context.textAlign = TEXT_ALIGN as CanvasTextAlign;
-  context.fillText(text1, TEXT_ALIGN === 'left' ? PADDING_LEFT : TEXT_ALIGN === 'center' ? canvas.width / 2 : canvas.width - PADDING_RIGHT, canvas.height - PADDING_BOTTOM / 2 - FONT_SIZE / 1.5);
+  const textX = TEXT_ALIGN === 'left' ? PADDING_LEFT : TEXT_ALIGN === 'center' ? canvas.width / 2 : canvas.width - PADDING_RIGHT;
+  const maxTextWidth = canvas.width - PADDING_LEFT - PADDING_RIGHT;
+  const fontOf = (size: number) => `${FONT_STYLE} ${FONT_WEIGHT} ${size}px ${FONT_FAMILY}`;
+  const fillFitted = (text: string, y: number) => {
+    const size = shrinkToFit(FONT_SIZE, (candidate) => {
+      context.font = fontOf(candidate);
+      return context.measureText(text).width > maxTextWidth;
+    });
+    context.font = fontOf(size);
+    context.fillText(text, textX, y);
+  };
+  fillFitted(text1, canvas.height - PADDING_BOTTOM / 2 - FONT_SIZE / 1.5);
 
-  if (!store.disableExposureMeter) {
-    const text2 = TEMPLATE2.split('}')
-      .map((part) => `${part}}`)
-      .map((part) =>
-        part
-          .replace(/{MAKER}/g, makerName)
-          .replace(/{BODY}/g, photo.model || '')
-          .replace(/{LENS}/g, photo.lensModel || '')
-          .replace(/{ISO}/g, store.disableExposureMeter ? '' : photo.iso || '')
-          .replace(/{MM}/g, store.disableExposureMeter ? '' : photo.focalLength || '')
-          .replace(/{F}/g, store.disableExposureMeter ? '' : photo.fNumber || '')
-          .replace(/{SEC}/g, store.disableExposureMeter ? '' : photo.exposureTime || '')
-          .replace(/{TAKEN_AT}/g, photo.takenAt || '')
-          .replace(/}/g, '')
-      )
-      .filter(Boolean)
-      .join(' ' + DIVIDER + ' ');
+  const text2 = TEMPLATE2.split('}')
+    .map((part) => `${part}}`)
+    .map((part) =>
+      part
+        .replace(/{MAKER}/g, makerName)
+        .replace(/{BODY}/g, photo.model || '')
+        .replace(/{LENS}/g, photo.lensModel || '')
+        .replace(/{ISO}/g, store.disableExposureMeter ? '' : photo.iso || '')
+        .replace(/{MM}/g, store.disableExposureMeter ? '' : photo.focalLength || '')
+        .replace(/{F}/g, store.disableExposureMeter ? '' : photo.fNumber || '')
+        .replace(/{SEC}/g, store.disableExposureMeter ? '' : photo.exposureTime || '')
+        .replace(/{TAKEN_AT}/g, photo.takenAt || '')
+        .replace(/}/g, '')
+    )
+    .filter(Boolean)
+    .join(' ' + DIVIDER + ' ');
 
-    context.fillText(text2, TEXT_ALIGN === 'left' ? PADDING_LEFT : TEXT_ALIGN === 'center' ? canvas.width / 2 : canvas.width - PADDING_RIGHT, canvas.height - PADDING_BOTTOM / 2 + FONT_SIZE / 1.5);
+  if (text2) {
+    fillFitted(text2, canvas.height - PADDING_BOTTOM / 2 + FONT_SIZE / 1.5);
   }
 
   context.globalAlpha = 1;
