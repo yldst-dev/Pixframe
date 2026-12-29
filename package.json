@@ -1,6 +1,6 @@
 {
   "name": "pixframe",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": true,
   "description": "Photo frame and EXIF watermark tool",
   "scripts": {

@@ -9,7 +9,7 @@ An open-source photo framing studio that preserves original image quality while 
 <p><a href="README.md">한국어</a> &nbsp;|&nbsp; <a href="README.en.md"><strong>English</strong></a></p>
 
 <p>
-  <a href="https://github.com/yldst-dev/Pixframe/releases"><img src="https://img.shields.io/badge/version-2.3.0-111318?style=flat-square" alt="Version 2.3.0" /></a>
+  <a href="https://github.com/yldst-dev/Pixframe/releases"><img src="https://img.shields.io/badge/version-2.3.1-111318?style=flat-square" alt="Version 2.3.1" /></a>
   <a href="https://github.com/yldst-dev/Pixframe/releases/latest/download/Pixframe-android.apk"><img src="https://img.shields.io/badge/Android-APK%20Download-C83226?style=flat-square" alt="Android APK Download" /></a>
   <img src="https://img.shields.io/badge/React-19-111318?style=flat-square" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-6-111318?style=flat-square" alt="TypeScript 6" />

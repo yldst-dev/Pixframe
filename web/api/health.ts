@@ -31,7 +31,11 @@ export default function handler(req: HealthRequest, res: HealthResponse) {
 
   const expectedSecret = process.env.HEALTH_SECRET;
 
-  if (expectedSecret && !isAuthorized(req.headers['x-health-secret'], expectedSecret)) {
+  if (!expectedSecret) {
+    return res.status(200).json({ status: 'ok' });
+  }
+
+  if (!isAuthorized(req.headers['x-health-secret'], expectedSecret)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
 

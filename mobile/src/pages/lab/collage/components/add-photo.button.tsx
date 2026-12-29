@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { IoAddOutline, IoFolderOpenOutline, IoImagesOutline } from 'react-icons/io5';
 import Button from '../../../../components/ui/button';
 import type { IntakeFailureReason } from '../../../../core/intake-failure';
-import { classifyIntakeFiles, createPhotos } from '../../../../core/photo-intake';
+import { classifyIntakeFiles, createPhotos, MAX_COLLAGE_PHOTOS } from '../../../../core/photo-intake';
 import { showToast, summarizeNames, truncateFileName } from '../../../../core/toast';
 import { openFileBrowser, openPhotoLibrary } from '../../../../utils/image-file-picker';
 import { shouldUseNativePicker } from '../../../../utils/native-image-picker';
@@ -26,18 +26,21 @@ const AddPhotoButton = () => {
   };
 
   const processFiles = async (files: File[]) => {
-    const { loading, setLoading, setLoadingProgress } = useStore.getState();
+    const { photos: existingPhotos, loading, setLoading, setLoadingProgress } = useStore.getState();
     if (files.length === 0 || loading) return;
 
     const { supportedFiles, unsupportedFailures } = classifyIntakeFiles(files);
+    const availableSlots = Math.max(0, MAX_COLLAGE_PHOTOS - existingPhotos.length);
+    const acceptedFiles = supportedFiles.slice(0, availableSlots);
+    const overflowFailures = supportedFiles.slice(availableSlots).map((file) => ({ name: file.name, reason: 'unknown' as const }));
     setLoading(true);
-    setLoadingProgress({ current: 0, total: supportedFiles.length, currentFileName: supportedFiles[0]?.name ?? '' });
+    setLoadingProgress({ current: 0, total: acceptedFiles.length, currentFileName: acceptedFiles[0]?.name ?? '' });
 
     try {
-      const result = await createPhotos(supportedFiles, {
+      const result = await createPhotos(acceptedFiles, {
         onProgress: (current, total, file) => setLoadingProgress({ current, total, currentFileName: file.name }),
       });
-      const failures = [...unsupportedFailures, ...result.failures];
+      const failures = [...unsupportedFailures, ...overflowFailures, ...result.failures];
 
       if (result.photos.length > 0) {
         const { photos, setPhotos } = useStore.getState();

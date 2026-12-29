@@ -9,8 +9,10 @@ import MobileLayout from './components/mobile-layout';
 
 const Router = () => {
   useEffect(() => {
+    const isDev = (import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV === true;
+    if (!isDev) return;
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.innerWidth < 1024;
-    
+
     if (!isMobile && window.location.port === '5174') {
       const targetUrl = new URL(window.location.href);
       targetUrl.port = '5173';

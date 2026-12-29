@@ -2,6 +2,8 @@ import Photo from './photo';
 import { getFailureReason, type IntakeFailure } from './intake-failure';
 
 export const MAX_ACTIVE_PHOTOS = 500;
+export const MAX_COLLAGE_PHOTOS = 100;
+export const MAX_FILE_SIZE_BYTES = 100 * 1024 * 1024;
 export const PHOTO_CONCURRENCY = 3;
 
 const HEIF_NAME = /\.(heic|heif)$/i;
@@ -23,6 +25,10 @@ export interface PhotoIntakeReport {
 export const getReservedPhotoCount = (): number => reservedPhotoCount;
 
 export const isSupportedImageFile = (file: File): boolean => {
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    return false;
+  }
+
   const mimeType = file.type.toLowerCase();
   if (mimeType === 'image/svg+xml' || SVG_NAME.test(file.name)) {
     return false;
