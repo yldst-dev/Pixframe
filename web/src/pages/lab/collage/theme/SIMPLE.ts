@@ -12,46 +12,53 @@ const SIMPLE_FUNC = (
     paddingLeft: number;
     paddingRight: number;
     marginEach: number;
-  }
+  },
 ): HTMLCanvasElement => {
   const { backgroundColor, ratio, numberOfRow, numberOfColumn, paddingTop, paddingBottom, paddingLeft, paddingRight, marginEach } = options;
 
-  const canvas = document.createElement('canvas');
-
-  if (!ratio.includes(':')) return canvas;
-
-  const MAX_SIZE = 4096;
   const ratioArray = ratio.split(':').map((value) => Number(value));
+  if (ratioArray.length !== 2 || !Number.isFinite(ratioArray[0]) || !Number.isFinite(ratioArray[1]) || ratioArray[0] <= 0 || ratioArray[1] <= 0) {
+    throw new Error('Invalid collage aspect ratio');
+  }
+
+  const rows = Math.max(1, Math.floor(numberOfRow));
+  const cols = Math.max(1, Math.floor(numberOfColumn));
+  const canvas = document.createElement('canvas');
+  const MAX_SIZE = 4096;
+
   if (ratioArray[0] > ratioArray[1]) {
     canvas.width = MAX_SIZE;
-    canvas.height = Math.floor(MAX_SIZE * (ratioArray[1] / ratioArray[0]));
+    canvas.height = Math.max(1, Math.floor(MAX_SIZE * (ratioArray[1] / ratioArray[0])));
   } else {
-    canvas.width = Math.floor(MAX_SIZE * (ratioArray[0] / ratioArray[1]));
+    canvas.width = Math.max(1, Math.floor(MAX_SIZE * (ratioArray[0] / ratioArray[1])));
     canvas.height = MAX_SIZE;
+  }
+
+  const width = (canvas.width - paddingLeft - paddingRight - marginEach * (cols - 1)) / cols;
+  const height = (canvas.height - paddingTop - paddingBottom - marginEach * (rows - 1)) / rows;
+  if (!(width > 0 && height > 0)) {
+    throw new Error('Padding and spacing exceed collage canvas dimensions');
   }
 
   const context = canvas.getContext('2d')!;
   context.fillStyle = backgroundColor;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
-  const width = (canvas.width - paddingLeft - paddingRight - marginEach * (numberOfColumn - 1)) / numberOfColumn;
-  const height = (canvas.height - paddingTop - paddingBottom - marginEach * (numberOfRow - 1)) / numberOfRow;
-
-  const size = numberOfRow * numberOfColumn;
-  const length = Math.min(photos.length, size);
+  const length = Math.min(photos.length, rows * cols);
 
   for (let i = 0; i < length; i++) {
-    // draw image with center crop
     const photo = photos[i];
     if (!photo) break;
     const image = photo.image;
-    const x = paddingLeft + (i % numberOfColumn) * (width + marginEach);
-    const y = paddingTop + Math.floor(i / numberOfColumn) * (height + marginEach);
-    const imageWidth = image.width;
-    const imageHeight = image.height;
-    const ratio = imageWidth / imageHeight;
+    const imageWidth = image.naturalWidth || image.width;
+    const imageHeight = image.naturalHeight || image.height;
+    if (!(imageWidth > 0 && imageHeight > 0)) continue;
 
-    if (ratio > width / height) {
+    const x = paddingLeft + (i % cols) * (width + marginEach);
+    const y = paddingTop + Math.floor(i / cols) * (height + marginEach);
+    const imageRatio = imageWidth / imageHeight;
+
+    if (imageRatio > width / height) {
       const cropWidth = imageHeight * (width / height);
       context.drawImage(image, (imageWidth - cropWidth) / 2, 0, cropWidth, imageHeight, x, y, width, height);
     } else {

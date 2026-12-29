@@ -94,8 +94,9 @@ Prettier lives in `web/.prettierrc` and `mobile/.prettierrc`.
 
 ### ESLint
 
-Config: `web/.eslintrc.cjs`, `mobile/.eslintrc.cjs`
-- `eslint:recommended`, `@typescript-eslint/recommended`, `react-hooks/recommended`
+Config (flat): `web/eslint.config.js`, `mobile/eslint.config.js`
+- `@typescript-eslint/recommended`
+- `react-hooks/rules-of-hooks` and `react-hooks/exhaustive-deps` are enabled in both apps
 - `react-refresh/only-export-components` is enabled
 
 `npm run lint` uses `--max-warnings 0`; do not introduce warnings.
@@ -128,7 +129,7 @@ Guidelines
 ### State management (Zustand)
 
 Stores live in `*/src/stores/**`.
-- `*/src/stores/index.ts` merges stores for backwards compat (`useStore()`)
+- `*/src/stores/index.ts` re-exports the individual stores; there is no merged `useStore()` hook
 - Prefer using specific stores: `useUIStore`, `usePhotoStore`, `useSettingsStore`
 - Persist user preferences via `SafeStorage` (`*/src/utils/safe-storage`)
 

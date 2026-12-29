@@ -1,0 +1,40 @@
+name: Bug Report
+description: 오류, 렌더링 깨짐, EXIF 인식 문제를 제보합니다.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 실행 환경
+      options:
+        - Desktop Web
+        - Mobile Web
+        - Android App (APK)
+        - iOS App (AltStore)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 브라우저 / OS 버전
+      placeholder: "예: macOS 15 / Chrome 134, Android 15"
+    validations:
+      required: true
+  - type: input
+    id: theme
+    attributes:
+      label: 사용 중인 테마 및 카메라 모델 (해당 시)
+      placeholder: "예: Strap / FUJIFILM X100VI"
+  - type: textarea
+    id: description
+    attributes:
+      label: 문제 설명 및 재현 방법
+      placeholder: "발생한 현상과 재현 순서를 적어 주세요."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 동작
+      placeholder: "정상 동작했을 때의 결과를 적어 주세요."

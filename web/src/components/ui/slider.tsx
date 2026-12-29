@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 
 interface SliderProps {
   value: number;
@@ -8,110 +8,107 @@ interface SliderProps {
   onChange: (value: number) => void;
   className?: string;
   disabled?: boolean;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
+  'aria-valuetext'?: string;
 }
 
-const Slider: React.FC<SliderProps> = ({
-  value,
-  min,
-  max,
-  step = 1,
-  onChange,
-  className = '',
-  disabled = false,
-}) => {
-  const [isDragging, setIsDragging] = useState(false);
+const THUMB_SIZE = 16;
+
+const Slider: React.FC<SliderProps> = ({ value, min, max, step = 1, onChange, className = '', disabled = false, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, 'aria-valuetext': ariaValueText }) => {
   const trackRef = useRef<HTMLDivElement>(null);
+  const range = max - min;
+  const safeStep = step > 0 ? step : 1;
+  const decimals = safeStep < 1 ? (safeStep.toString().split('.')[1]?.length ?? 0) : 0;
+  const currentValue = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
+  const ratio = range > 0 ? (currentValue - min) / range : 0;
 
-  const percentage = ((value - min) / (max - min)) * 100;
+  const commit = useCallback(
+    (nextValue: number) => {
+      if (disabled) return;
+      const snapped = min + Math.round((nextValue - min) / safeStep) * safeStep;
+      const clamped = Math.min(max, Math.max(min, snapped));
+      const next = parseFloat(clamped.toFixed(decimals));
+      if (next !== currentValue) onChange(next);
+    },
+    [currentValue, decimals, disabled, max, min, onChange, safeStep],
+  );
 
-  const handleInteract = useCallback((clientX: number) => {
-    if (!trackRef.current || disabled) return;
+  const commitFromClientX = useCallback(
+    (clientX: number) => {
+      const track = trackRef.current;
+      if (!track || range <= 0) return;
+      const rect = track.getBoundingClientRect();
+      const usable = rect.width - THUMB_SIZE;
+      if (usable <= 0) return;
+      const nextRatio = Math.min(1, Math.max(0, (clientX - rect.left - THUMB_SIZE / 2) / usable));
+      commit(min + nextRatio * range);
+    },
+    [commit, min, range],
+  );
 
-    const rect = trackRef.current.getBoundingClientRect();
-    const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
-    const percentage = x / rect.width;
-    
-    let newValue = min + percentage * (max - min);
-    
-    if (step) {
-      const steps = Math.round((newValue - min) / step);
-      newValue = min + steps * step;
-    }
-    
-    newValue = Math.max(min, Math.min(max, newValue));
-    
-    if (step < 1) {
-      const decimals = step.toString().split('.')[1]?.length || 0;
-      newValue = parseFloat(newValue.toFixed(decimals));
-    }
-
-    onChange(newValue);
-  }, [disabled, max, min, onChange, step]);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    handleInteract(e.clientX);
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (disabled || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.focus();
+    commitFromClientX(event.clientX);
   };
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    setIsDragging(true);
-    handleInteract(e.touches[0].clientX);
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      commitFromClientX(event.clientX);
+    }
   };
 
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (isDragging) {
-        handleInteract(e.clientX);
-      }
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+
+    const largeStep = safeStep * 10;
+    const deltas: Record<string, number> = {
+      ArrowRight: safeStep,
+      ArrowUp: safeStep,
+      ArrowLeft: -safeStep,
+      ArrowDown: -safeStep,
+      PageUp: largeStep,
+      PageDown: -largeStep,
     };
 
-    const handleTouchMove = (e: TouchEvent) => {
-      if (isDragging) {
-        handleInteract(e.touches[0].clientX);
-      }
-    };
-
-    const handleMouseUp = () => {
-      setIsDragging(false);
-    };
-
-    if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('touchmove', handleTouchMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      window.addEventListener('touchend', handleMouseUp);
+    if (event.key === 'Home') {
+      commit(min);
+    } else if (event.key === 'End') {
+      commit(max);
+    } else if (event.key in deltas) {
+      commit(currentValue + deltas[event.key]);
+    } else {
+      return;
     }
 
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('touchmove', handleTouchMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      window.removeEventListener('touchend', handleMouseUp);
-    };
-  }, [handleInteract, isDragging]);
-
-  const thumbInset = 10;
+    event.preventDefault();
+  };
 
   return (
-    <div 
-      className={`relative h-6 flex items-center select-none touch-none ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} ${className}`}
-      onMouseDown={handleMouseDown}
-      onTouchStart={handleTouchStart}
+    <div
+      role="slider"
+      tabIndex={disabled ? -1 : 0}
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={currentValue}
+      aria-valuetext={ariaValueText}
+      aria-disabled={disabled || undefined}
+      aria-orientation="horizontal"
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onKeyDown={handleKeyDown}
+      className={`relative flex h-6 touch-none select-none items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+        disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'
+      } ${className}`}
     >
-      <div ref={trackRef} className="w-full h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
-        <div 
-          className="h-full bg-primary transition-all duration-75 ease-out"
-          style={{ width: `${percentage}%` }}
-        />
+      <div ref={trackRef} className="relative h-1.5 w-full bg-input">
+        <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `calc((100% - ${THUMB_SIZE}px) * ${ratio} + ${THUMB_SIZE / 2}px)` }} />
       </div>
-
-      <div 
-        className={`absolute w-5 h-5 bg-white dark:bg-gray-100 border-2 border-primary rounded-full shadow hover:scale-110 transition-transform duration-75 ${isDragging ? 'scale-110' : ''}`}
-        style={{ 
-          left: `clamp(${thumbInset}px, calc(${percentage}% ), calc(100% - ${thumbInset}px))`,
-          transform: 'translateX(-50%)'
-        }}
-      />
+      <div className="pointer-events-none absolute h-4 w-4 border-2 border-primary bg-background" style={{ left: `calc((100% - ${THUMB_SIZE}px) * ${ratio})` }} />
     </div>
   );
 };

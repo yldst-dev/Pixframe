@@ -14,8 +14,8 @@ export default defineConfig({
           if (id.includes('react-router')) return 'router';
           if (id.includes('i18next')) return 'i18n';
           if (id.includes('jszip')) return 'zip';
-          if (id.includes('exifreader') || id.includes('heic2any')) return 'image-tools';
-          if (id.includes('konsta')) return 'konsta';
+          if (id.includes('heic2any')) return 'heic';
+          if (id.includes('exifreader')) return 'image-tools';
 
           return 'vendor';
         },

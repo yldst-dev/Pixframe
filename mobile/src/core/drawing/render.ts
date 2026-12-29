@@ -1,9 +1,11 @@
 import Photo from '../photo';
+import free from './free';
 import resize from './resize';
 import { Store } from '../../store';
 import { ThemeFunc } from './theme';
 import { ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import { ensureFontsLoaded } from '../../fonts';
+import { ensureMakerLogoLoaded, resolveStrapMakerAndModel } from '../../themes/07_STRAP/maker-logo';
 
 const THEME_DARK_MODE_SUPPORTED_THEMES = new Set<string>([
   'Just frame',
@@ -15,6 +17,8 @@ const THEME_DARK_MODE_SUPPORTED_THEMES = new Set<string>([
   'Shot on two line',
   'Monitor',
 ]);
+
+const normalizeHex = (value: unknown): string => (typeof value === 'string' ? value.trim().toLowerCase() : '');
 
 const applyThemeDarkMode = (option: ThemeOptionInput, store: Store): ThemeOptionInput => {
   const themeName = store.selectedThemeName;
@@ -29,14 +33,24 @@ const applyThemeDarkMode = (option: ThemeOptionInput, store: Store): ThemeOption
   }
 
   if (themeName === 'Monitor') {
-    next.set('BACKGROUND_COLOR', isDark ? '#000000' : '#ffffff');
-    next.set('TEXT_COLOR', isDark ? '#ffffff' : '#000000');
+    if (!isDark) {
+      if (normalizeHex(next.get('BACKGROUND_COLOR')) === '#000000') {
+        next.set('BACKGROUND_COLOR', '#ffffff');
+      }
+      if (normalizeHex(next.get('TEXT_COLOR')) === '#ffffff') {
+        next.set('TEXT_COLOR', '#000000');
+      }
+    }
     return next;
   }
 
   if (isDark) {
-    next.set('BACKGROUND_COLOR', '#000000');
-    next.set('TEXT_COLOR', '#ffffff');
+    if (normalizeHex(next.get('BACKGROUND_COLOR')) === '#ffffff') {
+      next.set('BACKGROUND_COLOR', '#000000');
+    }
+    if (normalizeHex(next.get('TEXT_COLOR')) === '#000000') {
+      next.set('TEXT_COLOR', '#ffffff');
+    }
   }
 
   return next;
@@ -80,11 +94,15 @@ const loadImageElement = async (file: File): Promise<{ source: RenderSource; dis
 
 const render = async (func: ThemeFunc, photo: Photo, option: ThemeOptionInput, store: Store): Promise<HTMLCanvasElement> => {
   const optionWithThemeDarkMode = applyThemeDarkMode(option, store);
-  await ensureFontsLoaded(collectRequiredFonts(optionWithThemeDarkMode));
-  const { source, dispose } = await loadImageElement(photo.file);
-  const renderPhoto = Object.assign(Object.create(Object.getPrototypeOf(photo)), photo, {
-    image: source as unknown as HTMLImageElement,
-  }) as Photo;
+  const assetTasks: Promise<unknown>[] = [ensureFontsLoaded(collectRequiredFonts(optionWithThemeDarkMode))];
+
+  if (store.selectedThemeName === 'Strap') {
+    const { maker, model } = resolveStrapMakerAndModel(photo, store);
+    assetTasks.push(ensureMakerLogoLoaded(maker, model, Boolean(optionWithThemeDarkMode.get('DARK_MODE'))));
+  }
+
+  const [, { source, dispose }] = await Promise.all([Promise.all(assetTasks), loadImageElement(photo.file)]);
+  const renderPhoto = Object.create(photo, { image: { value: source as unknown as HTMLImageElement, enumerable: true } }) as Photo;
 
   try {
     let canvas = func(renderPhoto, optionWithThemeDarkMode, store);
@@ -95,7 +113,6 @@ const render = async (func: ThemeFunc, photo: Photo, option: ThemeOptionInput, s
       context.fillStyle = '#ffffff';
       context.shadowColor = '#000000';
       context.shadowBlur = 10;
-      context.lineWidth = 5;
       context.font = `normal 500 ${fontSize}px Barlow`;
       context.textAlign = 'right';
       context.textBaseline = 'bottom';
@@ -106,12 +123,16 @@ const render = async (func: ThemeFunc, photo: Photo, option: ThemeOptionInput, s
     if (store.enableFixImageWidth && store.fixImageWidth) {
       if (canvas.width > canvas.height) {
         const targetWidth = store.fixImageWidth > 4096 ? 4096 : store.fixImageWidth;
-        const targetHeight = (targetWidth * canvas.height) / canvas.width;
-        canvas = resize(canvas, targetWidth, targetHeight);
+        const targetHeight = Math.max(1, Math.round((targetWidth * canvas.height) / canvas.width));
+        const resized = resize(canvas, targetWidth, targetHeight);
+        free(canvas);
+        canvas = resized;
       } else {
         const targetHeight = store.fixImageWidth > 4096 ? 4096 : store.fixImageWidth;
-        const targetWidth = (targetHeight * canvas.width) / canvas.height;
-        canvas = resize(canvas, targetWidth, targetHeight);
+        const targetWidth = Math.max(1, Math.round((targetHeight * canvas.width) / canvas.height));
+        const resized = resize(canvas, targetWidth, targetHeight);
+        free(canvas);
+        canvas = resized;
       }
     }
 

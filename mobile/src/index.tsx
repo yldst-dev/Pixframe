@@ -1,25 +1,24 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { App } from 'konsta/react';
 import { Analytics } from '@vercel/analytics/react';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
-import Router from './router';
 import ToastHost from './components/ui/toast-host';
 import { initializeSafeStorage } from './utils/safe-storage';
+import { isAnalyticsEnabled } from './analytics';
 
 import './index.css';
 import './fonts';
 import './update-latest-version';
 
-const renderApp = () => {
+const renderApp = async () => {
+  const { default: Router } = await import('./router');
+
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <App theme="ios" safeAreas>
-        <Router />
-        <ToastHost />
-        <Analytics />
-      </App>
+      <Router />
+      <ToastHost />
+      {isAnalyticsEnabled && <Analytics />}
     </React.StrictMode>
   );
 };
@@ -39,7 +38,7 @@ const bootstrap = async () => {
     console.error('Failed to initialize safe storage', error);
     await import('./locales');
   }
-  renderApp();
+  await renderApp();
 };
 
 void bootstrap();

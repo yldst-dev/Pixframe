@@ -1,32 +1,29 @@
-import { BlockTitle, BlockHeader, List, ListInput, Block } from 'konsta/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import Field from '../../../components/ui/field';
+import Section from '../../../components/ui/section';
+import SegmentedControl from '../../../components/ui/segmented-control';
+import TextField, { NumberField } from '../../../components/ui/text-field';
 import AddPhotoButton from './components/add-photo.button';
 import AddedPhotoListItem from './components/added-photo.list-item';
 import DownloadPhotoButton from './components/download-photo.button';
 import Loading from './components/loading';
 import { useStore } from './store';
-import * as Root from '../../../store';
-import { normalizeIntegerInput, parseIntegerInput } from '../../../utils/numeric-input';
 
-type NumericInputKey = 'numberOfRow' | 'numberOfColumn' | 'paddingTop' | 'paddingBottom' | 'paddingLeft' | 'paddingRight' | 'marginEach';
+const HEX_PATTERN = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const RATIO_PRESETS = ['1:1', '4:5', '3:4', '9:16', '16:9'] as const;
+type RatioPreset = (typeof RATIO_PRESETS)[number];
 
-type NumericInputValues = Record<NumericInputKey, string>;
-
-const createNumericInputValues = (values: Record<NumericInputKey, number>): NumericInputValues => ({
-  numberOfRow: String(values.numberOfRow),
-  numberOfColumn: String(values.numberOfColumn),
-  paddingTop: String(values.paddingTop),
-  paddingBottom: String(values.paddingBottom),
-  paddingLeft: String(values.paddingLeft),
-  paddingRight: String(values.paddingRight),
-  marginEach: String(values.marginEach),
-});
+const toColorInputValue = (value: string): string => {
+  if (/^#[0-9a-f]{6}$/i.test(value)) return value.toLowerCase();
+  const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(value);
+  return short ? `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toLowerCase() : '#ffffff';
+};
 
 const Collage = () => {
   const { t } = useTranslation();
-  const { darkMode } = Root.useStore();
   const {
+    photos,
     backgroundColor,
     ratio,
     numberOfRow,
@@ -46,159 +43,77 @@ const Collage = () => {
     setPaddingRight,
     setMarginEach,
   } = useStore();
-  const [numericInputs, setNumericInputs] = useState<NumericInputValues>(() =>
-    createNumericInputValues({ numberOfRow, numberOfColumn, paddingTop, paddingBottom, paddingLeft, paddingRight, marginEach }),
-  );
+  const [colorDraft, setColorDraft] = useState(backgroundColor);
 
   useEffect(() => {
-    setNumericInputs(createNumericInputValues({ numberOfRow, numberOfColumn, paddingTop, paddingBottom, paddingLeft, paddingRight, marginEach }));
-  }, [numberOfRow, numberOfColumn, paddingTop, paddingBottom, paddingLeft, paddingRight, marginEach]);
+    setColorDraft(backgroundColor);
+  }, [backgroundColor]);
 
-  const handleNumericInputChange = (key: NumericInputKey, value: string) => {
-    setNumericInputs((prev) => ({
-      ...prev,
-      [key]: normalizeIntegerInput(value),
-    }));
-  };
-
-  const commitNumericInput = (key: NumericInputKey, currentValue: number, setter: (value: number) => void, min?: number) => {
-    const nextValue = parseIntegerInput(numericInputs[key], currentValue, min);
-    setNumericInputs((prev) => ({
-      ...prev,
-      [key]: String(nextValue),
-    }));
-    setter(nextValue);
-  };
+  const bgLabel = t('lab.background-color', 'Background color');
 
   return (
     <>
-      <BlockTitle>{t('lab.collage')}</BlockTitle>
-
-      <BlockHeader>{t('lab.collage-description')}</BlockHeader>
-      <List strong inset>
+      <Section title={t('lab.collage', 'Collage')} description={t('lab.collage-description', 'Create a collage with multiple photos.')} count={photos.length}>
         <AddedPhotoListItem />
-        <AddPhotoButton />
-        <DownloadPhotoButton />
-      </List>
+        <div className="flex flex-wrap gap-2">
+          <AddPhotoButton />
+          <DownloadPhotoButton />
+        </div>
+      </Section>
 
-      <Block>
-        <p>{t('lab.collage-options')}</p>
-      </Block>
-
-      <List strong inset>
-        <ListInput
-          title="BACKGROUND_COLOR"
-          media={<div className="w-5 h-5" style={{ backgroundColor: backgroundColor as string, outline: `1px solid ${darkMode ? '#fff' : '#000'}` }} />}
-          value={backgroundColor}
-          onChange={(e) => setBackgroundColor(e.target.value)}
-        />
-        <ListInput title="RATIO" info="width:height" value={ratio} onChange={(e) => setRatio(e.target.value)} />
-        <ListInput
-          title="NUMBER_OF_ROW"
-          info="count"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.numberOfRow}
-          onChange={(e) => handleNumericInputChange('numberOfRow', e.target.value)}
-          onBlur={() => commitNumericInput('numberOfRow', numberOfRow, setNumberOfRow, 1)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <ListInput
-          title="NUMBER_OF_COLUMN"
-          info="count"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.numberOfColumn}
-          onChange={(e) => handleNumericInputChange('numberOfColumn', e.target.value)}
-          onBlur={() => commitNumericInput('numberOfColumn', numberOfColumn, setNumberOfColumn, 1)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <ListInput
-          title="PADDING_TOP"
-          info="px"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.paddingTop}
-          onChange={(e) => handleNumericInputChange('paddingTop', e.target.value)}
-          onBlur={() => commitNumericInput('paddingTop', paddingTop, setPaddingTop, 0)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <ListInput
-          title="PADDING_BOTTOM"
-          info="px"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.paddingBottom}
-          onChange={(e) => handleNumericInputChange('paddingBottom', e.target.value)}
-          onBlur={() => commitNumericInput('paddingBottom', paddingBottom, setPaddingBottom, 0)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <ListInput
-          title="PADDING_LEFT"
-          info="px"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.paddingLeft}
-          onChange={(e) => handleNumericInputChange('paddingLeft', e.target.value)}
-          onBlur={() => commitNumericInput('paddingLeft', paddingLeft, setPaddingLeft, 0)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <ListInput
-          title="PADDING_RIGHT"
-          info="px"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.paddingRight}
-          onChange={(e) => handleNumericInputChange('paddingRight', e.target.value)}
-          onBlur={() => commitNumericInput('paddingRight', paddingRight, setPaddingRight, 0)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <ListInput
-          title="MARGIN_EACH"
-          info="px"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          value={numericInputs.marginEach}
-          onChange={(e) => handleNumericInputChange('marginEach', e.target.value)}
-          onBlur={() => commitNumericInput('marginEach', marginEach, setMarginEach, 0)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.currentTarget.blur();
-            }
-          }}
-        />
-      </List>
+      <Section title={t('lab.options', 'Options')} description={t('lab.collage-options', 'You can set the top, bottom, left, and right margins and the space between photos.')}>
+        <Field label={bgLabel}>
+          {({ id }) => (
+            <div className="flex items-center gap-2">
+              <label className="relative h-11 w-11 shrink-0 border border-input has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background">
+                <input
+                  type="color"
+                  aria-label={t('theme.option-color-picker', '{{label}} color picker', { label: bgLabel })}
+                  value={toColorInputValue(backgroundColor)}
+                  onChange={(event) => setBackgroundColor(event.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+                <span className="block h-full w-full" style={{ backgroundColor: HEX_PATTERN.test(colorDraft) ? colorDraft : backgroundColor }} />
+              </label>
+              <TextField
+                id={id}
+                value={colorDraft}
+                placeholder={t('theme.option.color.placeholder', 'HEX color (e.g. #ffffff)')}
+                onChange={(next) => {
+                  setColorDraft(next);
+                  if (HEX_PATTERN.test(next)) setBackgroundColor(next);
+                }}
+                onBlur={() => setColorDraft(backgroundColor)}
+              />
+            </div>
+          )}
+        </Field>
+        <Field label={t('lab.ratio', 'Aspect ratio')} help={t('lab.ratio-help', 'width:height, for example 4:5')}>
+          {({ id, describedBy }) => (
+            <div className="flex flex-col gap-2">
+              <TextField id={id} describedBy={describedBy} value={ratio} onChange={setRatio} />
+              <SegmentedControl
+                size="sm"
+                ariaLabel={t('lab.ratio-presets', 'Aspect ratio presets')}
+                value={RATIO_PRESETS.includes(ratio.trim() as RatioPreset) ? (ratio.trim() as RatioPreset) : null}
+                options={RATIO_PRESETS.map((preset) => ({ value: preset, label: preset }))}
+                onChange={setRatio}
+              />
+            </div>
+          )}
+        </Field>
+        <div className="grid grid-cols-2 gap-4">
+          <Field label={t('lab.rows', 'Rows')}>{({ id }) => <NumberField id={id} value={numberOfRow} min={1} onCommit={setNumberOfRow} />}</Field>
+          <Field label={t('lab.columns', 'Columns')}>{({ id }) => <NumberField id={id} value={numberOfColumn} min={1} onCommit={setNumberOfColumn} />}</Field>
+          <Field label={t('lab.padding-top', 'Top padding')}>{({ id }) => <NumberField id={id} value={paddingTop} min={0} suffix="px" onCommit={setPaddingTop} />}</Field>
+          <Field label={t('lab.padding-bottom', 'Bottom padding')}>{({ id }) => <NumberField id={id} value={paddingBottom} min={0} suffix="px" onCommit={setPaddingBottom} />}</Field>
+          <Field label={t('lab.padding-left', 'Left padding')}>{({ id }) => <NumberField id={id} value={paddingLeft} min={0} suffix="px" onCommit={setPaddingLeft} />}</Field>
+          <Field label={t('lab.padding-right', 'Right padding')}>{({ id }) => <NumberField id={id} value={paddingRight} min={0} suffix="px" onCommit={setPaddingRight} />}</Field>
+          <Field label={t('lab.margin-each', 'Space between photos')} className="col-span-2">
+            {({ id }) => <NumberField id={id} value={marginEach} min={0} suffix="px" onCommit={setMarginEach} />}
+          </Field>
+        </div>
+      </Section>
 
       <Loading />
     </>

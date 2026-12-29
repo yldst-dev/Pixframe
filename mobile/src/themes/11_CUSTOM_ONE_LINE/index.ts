@@ -4,6 +4,7 @@ import sandbox from '../../core/drawing/sandbox';
 import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import Font from '../../fonts';
+import shrinkToFit from '../shrink-to-fit';
 
 const CUSTOM_ONE_LINE_OPTIONS: ThemeOption[] = [
   { id: 'BACKGROUND_COLOR', type: 'color', default: '#ffffff', description: '#ffffff is white, #000000 is black' },
@@ -48,9 +49,15 @@ const CUSTOM_ONE_LINE_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput, 
   const context = canvas.getContext('2d')!;
   context.fillStyle = TEXT_COLOR;
   context.textBaseline = 'middle';
-  context.font = `${FONT_STYLE} ${FONT_WEIGHT} ${FONT_SIZE}px ${FONT_FAMILY}`;
   context.textAlign = TEXT_ALIGN as CanvasTextAlign;
   context.globalAlpha = TEXT_ALPHA;
+  const maxTextWidth = Math.max(1, canvas.width - PADDING_LEFT - PADDING_RIGHT);
+  const fontOf = (size: number) => `${FONT_STYLE} ${FONT_WEIGHT} ${size}px ${FONT_FAMILY}`;
+  const fittedSize = shrinkToFit(FONT_SIZE, (candidate) => {
+    context.font = fontOf(candidate);
+    return context.measureText(TEXT).width > maxTextWidth;
+  });
+  context.font = fontOf(fittedSize);
   context.fillText(TEXT, TEXT_ALIGN === 'left' ? PADDING_LEFT : TEXT_ALIGN === 'center' ? canvas.width / 2 : canvas.width - PADDING_RIGHT, canvas.height - PADDING_BOTTOM / 2);
   context.globalAlpha = 1;
 

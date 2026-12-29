@@ -1,44 +1,53 @@
-import { Block, BlockTitle, Navbar, NavbarBackLink, Page } from 'konsta/react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import PageShell from './page-shell';
+
+const SPONSORS = [
+  '자바시티',
+  'doer',
+  '행복한삐에로',
+  'Conan',
+  '탑뚜기',
+  '문학톺아보기',
+  '므암',
+  'FEMMK',
+  '잠실귀요밍',
+  '장비그래퍼',
+  'iPhone_',
+  '깅깅깅',
+  '아풀사',
+  '이훈',
+  '끄밍',
+  '말샨',
+  'Sierra206',
+  '리드님',
+  'xszkimx',
+];
 
 const SponsorsPage = () => {
-  const navigator = useNavigate();
   const { t } = useTranslation();
 
   return (
-    <>
-      <Page>
-        <Navbar title={t('root.sponsors')} left={<NavbarBackLink text={t('back')} onClick={() => navigator(-1)} />} />
-
-        <BlockTitle>{t('thank-you-for-your-support')}</BlockTitle>
-        <Block>
-          <li>자바시티</li> {/* 2024-05-02 KakaoPay */}
-          <li>doer</li> {/* 2024-05-02 KakaoPay */}
-          <li>행복한삐에로</li> {/* 2024-05-02 KakaoPay */}
-          <li>Conan</li> {/* 2024-05-02 KakaoPay */}
-          <li>탑뚜기</li> {/* 2024-05-02 KakaoPay */}
-          <li>문학톺아보기</li> {/* 2024-05-02 KakaoPay */}
-          <li>므암</li> {/* 2024-05-02 KakaoPay */}
-          <li>FEMMK</li> {/* 2024-05-02 KakaoPay */}
-          <li>잠실귀요밍</li> {/* 2024-05-02 KakaoPay */}
-          <li>장비그래퍼</li> {/* 2024-05-03 KakaoPay */}
-          <li>iPhone_</li> {/* 2024-05-04 KakaoPay */}
-          <li>깅깅깅</li> {/* 2024-05-09 KakaoPay */}
-          <li>아풀사</li> {/* 2024-06-12 KakaoPay */}
-          <li>이훈</li> {/* 2024-07-01 KakaoPay */}
-          <li>끄밍</li> {/* 2024-07-07 KakaoPay */}
-          <li>말샨</li> {/* 2024-08-19 KakaoPay */}
-          <li>Sierra206</li> {/* 2024-10-08 KakaoPay */}
-          <li>리드님</li> {/* 2024-10-28 KakaoPay */}
-          <li>xszkimx</li> {/* 2024-11-14 KakaoPay */}
-        </Block>
-
-        <Block>
-          <p>{t('root.sponsor-description')}</p>
-        </Block>
-      </Page>
-    </>
+    <PageShell title={t('root.sponsors', 'Sponsors')}>
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold leading-5">
+          {t('thank-you-for-your-support', 'Thank you for your support')}
+          <span className="ml-2 font-normal tabular-nums text-muted-foreground">{SPONSORS.length}</span>
+        </h2>
+        <ul className="grid grid-cols-2 gap-x-6 border-t border-border">
+          {SPONSORS.map((name) => (
+            <li key={name} className="truncate border-b border-border py-3 text-[13px] leading-5">
+              {name}
+            </li>
+          ))}
+        </ul>
+        <p className="text-[13px] leading-5 text-muted-foreground">
+          {t(
+            'root.sponsor-description',
+            'We would like to introduce you to those who have supported us through a temporary sponsorship function from May 2024 to November 2024. The amount of money you gave us was used to extend the Apple developer account and purchase coffee to help us develop it. We sincerely thank you for your support.',
+          )}
+        </p>
+      </section>
+    </PageShell>
   );
 };
 

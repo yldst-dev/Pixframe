@@ -1,18 +1,17 @@
-import { ListButton } from 'konsta/react';
 import { useTranslation } from 'react-i18next';
-import { useStore } from '../../../store';
-import AddIcon from '../../../icons/add.icon';
+import { IoAddOutline } from 'react-icons/io5';
+import Button from '../../../components/ui/button';
+import { useUIStore } from '../../../stores/ui-store';
 
 const AddOverridableMetadataButton = () => {
   const { t } = useTranslation();
-  const { setAddOverridableMetadataPopup } = useStore();
+  const setAddOverridableMetadataPopup = useUIStore((state) => state.setAddOverridableMetadataPopup);
 
   return (
-    <ListButton onClick={() => setAddOverridableMetadataPopup(true)}>
-      <AddIcon size={18} />
-      <div style={{ width: 4 }} />
-      {t('root.settings.create-metadata')}
-    </ListButton>
+    <Button variant="primary" size="lg" onClick={() => setAddOverridableMetadataPopup(true)}>
+      <IoAddOutline size={20} aria-hidden="true" />
+      {t('root.settings.create-metadata', 'Create Metadata')}
+    </Button>
   );
 };
 

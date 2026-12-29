@@ -44,9 +44,6 @@ export interface SettingsState {
   // Theme
   selectedThemeName: string;
   themeDarkMode: boolean;
-  
-  // Render trigger
-  rerenderOptions: number;
 }
 
 export interface SettingsActions {
@@ -75,10 +72,28 @@ export interface SettingsActions {
   setWatermark: (watermark: string) => void;
   setSelectedThemeName: (name: string) => void;
   setThemeDarkMode: (themeDarkMode: boolean) => void;
-  setRerenderOptions: () => void;
 }
 
 export type SettingsStore = SettingsState & SettingsActions;
+
+const DEFAULT_FIX_IMAGE_WIDTH = 1920;
+const MAX_FIX_IMAGE_WIDTH = 4096;
+
+const resolveFixImageWidth = (value: number): number => (Number.isFinite(value) && value > 0 ? Math.min(value, MAX_FIX_IMAGE_WIDTH) : DEFAULT_FIX_IMAGE_WIDTH);
+
+const parseStoredMetadataList = (): OverrideMetadata[] => {
+  const stored = SafeStorage.getJSONItem<unknown>('overridableMetadata', []);
+  return Array.isArray(stored) ? (stored as OverrideMetadata[]) : [];
+};
+
+const parseStoredMetadataIndex = (listLength: number): number | null => {
+  const raw = SafeStorage.getItem('overrideMetadataIndex', '').trim();
+  if (!/^\d+$/.test(raw)) return null;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isInteger(parsed) && parsed >= 0 && parsed < listLength ? parsed : null;
+};
+
+const initialOverridableMetadata = parseStoredMetadataList();
 
 export const useSettingsStore = create<SettingsStore>((set) => ({
   language: SafeStorage.getItem('language', 'en') as SupportedLanguage,
@@ -86,7 +101,7 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
   quality: SafeStorage.getNumberItem('quality', 0.95),
   exportToJpeg: SafeStorage.getBooleanItem('exportToJpeg', true),
   maintainExif: SafeStorage.getBooleanItem('maintainExif', true),
-  fixImageWidth: SafeStorage.getIntItem('fixImageWidth', 1920),
+  fixImageWidth: resolveFixImageWidth(SafeStorage.getIntItem('fixImageWidth', DEFAULT_FIX_IMAGE_WIDTH)),
   enableFixImageWidth: SafeStorage.getBooleanItem('enableFixImageWidth', false),
   ratio: SafeStorage.getItem('ratio', 'free'),
   notCroppedMode: SafeStorage.getBooleanItem('notCroppedMode', false),
@@ -100,8 +115,8 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
   focalLengthRatioMode: SafeStorage.getBooleanItem('focalLengthRatioMode', false),
   focalLengthRatio: SafeStorage.getNumberItem('focalLengthRatio', 1),
   disableExposureMeter: SafeStorage.getBooleanItem('disableExposureMeter', false),
-  overrideMetadataIndex: SafeStorage.getItem('overrideMetadataIndex', '') ? SafeStorage.getIntItem('overrideMetadataIndex') : null,
-  overridableMetadata: SafeStorage.getJSONItem('overridableMetadata', []),
+  overrideMetadataIndex: parseStoredMetadataIndex(initialOverridableMetadata.length),
+  overridableMetadata: initialOverridableMetadata,
   fixWatermark: SafeStorage.getBooleanItem('fixWatermark', false),
   watermark: SafeStorage.getItem('watermark', ''),
   selectedThemeName: (() => {
@@ -109,7 +124,6 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
     return themes.find(theme => theme.name === savedTheme)?.name || 'No frame';
   })(),
   themeDarkMode: SafeStorage.getBooleanItem('themeDarkMode', false),
-  rerenderOptions: 0,
 
   setLanguage: (language: SupportedLanguage) =>
     set(() => {
@@ -143,9 +157,9 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
 
   setFixImageWidth: (fixImageWidth: number) =>
     set(() => {
-      if (fixImageWidth > 4096) fixImageWidth = 4096;
-      SafeStorage.setNumberItem('fixImageWidth', fixImageWidth);
-      return { fixImageWidth: fixImageWidth || 1920 };
+      const resolvedWidth = resolveFixImageWidth(fixImageWidth);
+      SafeStorage.setNumberItem('fixImageWidth', resolvedWidth);
+      return { fixImageWidth: resolvedWidth };
     }),
 
   setEnableFixImageWidth: (enableFixImageWidth: boolean) =>
@@ -228,7 +242,8 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
 
   setOverrideMetadataIndex: (overrideMetadataIndex: number | null) =>
     set(() => {
-      SafeStorage.setItem('overrideMetadataIndex', overrideMetadataIndex?.toString() || '');
+      if (overrideMetadataIndex === null) SafeStorage.removeItem('overrideMetadataIndex');
+      else SafeStorage.setItem('overrideMetadataIndex', overrideMetadataIndex.toString());
       return { overrideMetadataIndex };
     }),
 
@@ -261,6 +276,13 @@ export const useSettingsStore = create<SettingsStore>((set) => ({
       SafeStorage.setBooleanItem('themeDarkMode', themeDarkMode);
       return { themeDarkMode };
     }),
-
-  setRerenderOptions: () => set({ rerenderOptions: Math.random() }),
 }));
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== 'overridableMetadata' && event.key !== 'overrideMetadataIndex') return;
+    const overridableMetadata = parseStoredMetadataList();
+    const overrideMetadataIndex = parseStoredMetadataIndex(overridableMetadata.length);
+    useSettingsStore.setState({ overridableMetadata, overrideMetadataIndex });
+  });
+}

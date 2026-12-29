@@ -4,6 +4,8 @@ import sandbox from '../../core/drawing/sandbox';
 import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import Font from '../../fonts';
+import { getShortMakerName } from '../../utils/short-maker-name';
+import shrinkToFit from '../shrink-to-fit';
 
 const SIMPLE_OPTIONS: ThemeOption[] = [
   { id: 'LABEL', type: 'string', default: '@username', description: 'ex. @username' },
@@ -37,33 +39,59 @@ const SIMPLE_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput, store: St
   });
 
   const context = canvas.getContext('2d')!;
-  context.fillStyle = SECONDARY_TEXT_COLOR;
-  context.textAlign = 'center';
+  const maxTextWidth = Math.max(1, canvas.width - PADDING_LEFT - PADDING_RIGHT);
   context.textBaseline = 'middle';
 
-  context.font = `300 ${40}px ${FONT_FAMILY}`;
-  context.fillText(LABEL, canvas.width / 2, canvas.height - 60);
+  const fillCentered = (text: string, weight: number, startSize: number, y: number, color: string) => {
+    if (!text) return;
+    const fontOf = (size: number) => `${weight} ${size}px ${FONT_FAMILY}`;
+    const size = shrinkToFit(startSize, (candidate) => {
+      context.font = fontOf(candidate);
+      return context.measureText(text).width > maxTextWidth;
+    });
+    context.fillStyle = color;
+    context.textAlign = 'center';
+    context.font = fontOf(size);
+    context.fillText(text, canvas.width / 2, y);
+  };
 
-  context.textAlign = 'left';
-  context.fillStyle = PRIMARY_TEXT_COLOR;
-  context.font = `700 ${100}px ${FONT_FAMILY}`;
-  const makerWidth = context.measureText(photo.make + ' ').width;
-  context.font = `300 ${100}px ${FONT_FAMILY}`;
-  const modelWidth = context.measureText(photo.model).width;
-  context.font = `700 ${100}px ${FONT_FAMILY}`;
-  context.fillText(photo.make, canvas.width / 2 - (makerWidth + modelWidth) / 2, canvas.height - PADDING_BOTTOM / 2 - 100);
-  context.font = `300 ${100}px ${FONT_FAMILY}`;
-  context.fillText(photo.model, canvas.width / 2 - (makerWidth + modelWidth) / 2 + makerWidth, canvas.height - PADDING_BOTTOM / 2 - 100);
+  fillCentered(LABEL, 300, 40, canvas.height - 60, SECONDARY_TEXT_COLOR);
 
-  context.textAlign = 'center';
-  context.fillStyle = SECONDARY_TEXT_COLOR;
+  const isPortrait = photo.image.height > photo.image.width;
+  const makerText = (isPortrait ? getShortMakerName(photo.make) : photo.make).trim();
+  const modelText = (photo.model || '').trim();
+  const titleY = canvas.height - PADDING_BOTTOM / 2 - 100;
 
-  context.font = `300 ${30}px ${FONT_FAMILY}`;
-  context.fillText(photo.takenAt, canvas.width / 2, canvas.height - PADDING_BOTTOM / 2 + 80);
+  if (makerText && modelText) {
+    const titleSize = shrinkToFit(100, (candidate) => {
+      context.font = `700 ${candidate}px ${FONT_FAMILY}`;
+      const makerW = context.measureText(`${makerText} `).width;
+      context.font = `300 ${candidate}px ${FONT_FAMILY}`;
+      const modelW = context.measureText(modelText).width;
+      return makerW + modelW > maxTextWidth;
+    });
+    context.textAlign = 'left';
+    context.fillStyle = PRIMARY_TEXT_COLOR;
+    context.font = `700 ${titleSize}px ${FONT_FAMILY}`;
+    const makerWidth = context.measureText(`${makerText} `).width;
+    context.font = `300 ${titleSize}px ${FONT_FAMILY}`;
+    const modelWidth = context.measureText(modelText).width;
+    const startX = canvas.width / 2 - (makerWidth + modelWidth) / 2;
+    context.font = `700 ${titleSize}px ${FONT_FAMILY}`;
+    context.fillText(makerText, startX, titleY);
+    context.font = `300 ${titleSize}px ${FONT_FAMILY}`;
+    context.fillText(modelText, startX + makerWidth, titleY);
+  } else if (makerText) {
+    fillCentered(makerText, 700, 100, titleY, PRIMARY_TEXT_COLOR);
+  } else if (modelText) {
+    fillCentered(modelText, 300, 100, titleY, PRIMARY_TEXT_COLOR);
+  }
+
+  fillCentered(photo.takenAt, 300, 30, canvas.height - PADDING_BOTTOM / 2 + 80, SECONDARY_TEXT_COLOR);
 
   if (!store.disableExposureMeter) {
-    context.font = `300 ${50}px ${FONT_FAMILY}`;
-    context.fillText([`${photo.iso}`, `${photo.focalLength}`, `${photo.fNumber}`, `${photo.exposureTime}`].filter(Boolean).join(' ∙ '), canvas.width / 2, canvas.height - PADDING_BOTTOM / 2);
+    const exposureText = [`${photo.iso}`, `${photo.focalLength}`, `${photo.fNumber}`, `${photo.exposureTime}`].filter(Boolean).join(' ∙ ');
+    fillCentered(exposureText, 300, 50, canvas.height - PADDING_BOTTOM / 2, SECONDARY_TEXT_COLOR);
   }
 
   return canvas;

@@ -11,6 +11,12 @@ const supportLanguages = ['en', 'ja', 'ko', 'zh-CN'];
 
 export { supportLanguages };
 
+const syncDocumentLanguage = (): void => {
+  document.documentElement.lang = i18n.resolvedLanguage || i18n.language;
+};
+
+i18n.on('languageChanged', syncDocumentLanguage);
+
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
@@ -18,6 +24,7 @@ i18n
     fallbackLng: 'en',
     lng: SafeStorage.getItem('language', '') || undefined,
     supportedLngs: supportLanguages,
+    interpolation: { escapeValue: false },
     debug: false,
     resources: {
       en: { translation: en },
@@ -26,3 +33,5 @@ i18n
       'zh-CN': { translation: zh_CN },
     },
   });
+
+syncDocumentLanguage();

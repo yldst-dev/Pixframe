@@ -61,18 +61,11 @@ const FILM_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput, store: Stor
 
   context.font = `70px ${FONT_FAMILY}`;
   context.textAlign = 'left';
+  context.fillText(photo.lensModel.trim(), 100, canvas.height - 105);
   context.fillText(
-    [store.showLensModel ? store.overrideLensModel || photo.lensModel : null]
+    [photo.make, photo.model]
       .filter(Boolean)
-      .map((value) => value!.trim())
-      .join(' '),
-    100,
-    canvas.height - 105
-  );
-  context.fillText(
-    [store.showCameraMaker ? store.overrideCameraMaker || photo.make : null, store.showCameraModel ? store.overrideCameraModel || photo.model : null]
-      .filter(Boolean)
-      .map((value) => value!.trim())
+      .map((value) => value.trim())
       .join(' '),
     100,
     canvas.height - 205

@@ -1,42 +1,35 @@
 import React from 'react';
+import PfLoader from './pf-loader';
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends React.ComponentPropsWithRef<'button'> {
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
   size?: 'sm' | 'md' | 'lg';
+  isLoading?: boolean;
   children: React.ReactNode;
 }
 
-const Button: React.FC<ButtonProps> = ({ 
-  variant = 'secondary', 
-  size = 'md', 
-  className = '', 
-  children, 
-  ...props 
-}) => {
-  const baseClasses = 'inline-flex items-center justify-center font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-0 disabled:opacity-50 disabled:cursor-not-allowed border [&_svg]:transition-colors [&_svg]:duration-200';
-  
-  const variants = {
-    primary: 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 focus:ring-primary',
-    secondary: 'bg-secondary text-secondary-foreground border-secondary hover:bg-secondary/80 focus:ring-secondary',
-    danger: 'bg-destructive text-destructive-foreground border-destructive hover:bg-destructive/90 focus:ring-destructive',
-    ghost: 'bg-transparent text-foreground border-transparent hover:bg-accent hover:text-accent-foreground focus:ring-accent',
-    outline: 'bg-transparent text-foreground border-input hover:bg-accent hover:text-accent-foreground focus:ring-accent'
-  };
-  
-  const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-6 py-3 text-base'
-  };
-  
-  return (
-    <button
-      className={`${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
-  );
+const BASE_CLASSES =
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold border transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-40 disabled:cursor-not-allowed';
+
+const VARIANTS = {
+  primary: 'bg-primary text-primary-foreground border-primary active:bg-primary/90',
+  secondary: 'bg-secondary text-secondary-foreground border-border active:bg-muted',
+  danger: 'bg-destructive text-destructive-foreground border-destructive active:bg-destructive/90',
+  ghost: 'bg-transparent text-foreground border-transparent active:bg-muted',
+  outline: 'bg-transparent text-foreground border-input active:bg-muted',
 };
+
+const SIZES = {
+  sm: 'h-11 px-3 text-xs',
+  md: 'h-11 px-4 text-[13px]',
+  lg: 'h-12 px-6 text-sm',
+};
+
+const Button: React.FC<ButtonProps> = ({ variant = 'secondary', size = 'md', className = '', isLoading = false, disabled, type = 'button', children, ...props }) => (
+  <button type={type} className={`${BASE_CLASSES} ${VARIANTS[variant]} ${SIZES[size]} ${className}`} disabled={disabled || isLoading} aria-busy={isLoading || undefined} {...props}>
+    {isLoading && <PfLoader className="h-4 w-4" />}
+    {children}
+  </button>
+);
 
 export default Button;

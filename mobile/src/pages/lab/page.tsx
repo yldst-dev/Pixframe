@@ -1,23 +1,14 @@
-import { Navbar, NavbarBackLink, Page } from 'konsta/react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import PageShell from '../page-shell';
 import Collage from './collage/main';
-import AddPhotoErrorDialog from '../convert/components/add-photo-error.dialog';
 
 const LabPage = () => {
-  const navigator = useNavigate();
   const { t } = useTranslation();
 
   return (
-    <>
-      <Page>
-        <Navbar title={t('lab')} subtitle={t('lab.description')} left={<NavbarBackLink text={t('back')} onClick={() => navigator(-1)} />} />
-
-        <Collage />
-
-        <AddPhotoErrorDialog />
-      </Page>
-    </>
+    <PageShell title={t('lab', 'Laboratory')} description={t('lab.description', 'The experimental function may appear like the wind and disappear without a sound.')}>
+      <Collage />
+    </PageShell>
   );
 };
 

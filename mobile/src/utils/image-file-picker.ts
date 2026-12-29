@@ -10,7 +10,10 @@ export interface FileInputLike {
   type: string;
   accept: string;
   multiple: boolean;
+  hidden?: boolean;
+  files?: FileList | null;
   onchange: ((event: FileChangeEventLike) => void) | null;
+  oncancel?: (() => void) | null;
   click: () => void;
   remove: () => void;
 }
@@ -19,7 +22,10 @@ export interface ImageFilePickerDeps {
   createInput: () => FileInputLike;
   appendInput: (input: FileInputLike) => void;
   removeInput: (input: FileInputLike) => void;
+  subscribeWindowFocus?: (handler: () => void) => () => void;
 }
+
+const FOCUS_FALLBACK_DELAY_MS = 1500;
 
 const createDefaultDeps = (): ImageFilePickerDeps => ({
   createInput: () => document.createElement('input') as unknown as FileInputLike,
@@ -28,6 +34,10 @@ const createDefaultDeps = (): ImageFilePickerDeps => ({
   },
   removeInput: (input) => {
     input.remove();
+  },
+  subscribeWindowFocus: (handler) => {
+    window.addEventListener('focus', handler, { once: true });
+    return () => window.removeEventListener('focus', handler);
   },
 });
 
@@ -43,29 +53,45 @@ const openHtmlFilePicker = (deps: ImageFilePickerDeps = createDefaultDeps(), opt
   return new Promise((resolve, reject) => {
     const input = deps.createInput();
     input.type = 'file';
+    input.hidden = true;
     input.multiple = options.multiple ?? true;
     input.accept = options.accept ?? '.jpg,.jpeg,.png,.gif,.webp,.bmp,.tiff,.heic,.heif';
 
     let cleaned = false;
+    let unsubscribeFocus: (() => void) | undefined;
+    let focusTimer: ReturnType<typeof setTimeout> | undefined;
+
     const cleanup = () => {
-      if (cleaned) return;
       cleaned = true;
       input.onchange = null;
+      input.oncancel = null;
+      unsubscribeFocus?.();
+      if (focusTimer !== undefined) clearTimeout(focusTimer);
       deps.removeInput(input);
     };
 
-    input.onchange = (event) => {
-      const files = event.target?.files ? Array.from(event.target.files) : [];
+    const finish = (files: File[]) => {
+      if (cleaned) return;
       cleanup();
       resolve(files);
     };
+
+    input.onchange = (event) => {
+      finish(event.target?.files ? Array.from(event.target.files) : []);
+    };
+    input.oncancel = () => finish([]);
 
     deps.appendInput(input);
 
     try {
       input.click();
+      if (!cleaned) {
+        unsubscribeFocus = deps.subscribeWindowFocus?.(() => {
+          focusTimer = setTimeout(() => finish(input.files ? Array.from(input.files) : []), FOCUS_FALLBACK_DELAY_MS);
+        });
+      }
     } catch (error) {
-      cleanup();
+      if (!cleaned) cleanup();
       reject(error);
     }
   });

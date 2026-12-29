@@ -1,62 +1,45 @@
 import { useTranslation } from 'react-i18next';
-import { useStore } from '../../../store';
+import { useUIStore } from '../../../stores/ui-store';
 import PfLoader from '../../../components/ui/pf-loader';
+import ProgressBar from '../../../components/ui/progress-bar';
 
-const Loading = () => {
+interface LoadingOverlayProps {
+  current: number;
+  total: number;
+  currentFileName: string;
+}
+
+export const LoadingOverlay = ({ current, total, currentFileName }: LoadingOverlayProps) => {
   const { t } = useTranslation();
-  const { loading, loadingProgress } = useStore();
-
-  const { current, total, currentFileName } = loadingProgress;
-  const safeTotal = total > 0 ? total : 0;
-  const safeCurrent = safeTotal > 0 ? Math.min(Math.max(current, 0), safeTotal) : 0;
-  const hasProgress = safeTotal > 0;
+  const hasProgress = total > 0;
 
   return (
-    <div
-      aria-hidden={!loading}
-      className={
-        `fixed inset-0 z-[200] flex items-center justify-center ` +
-        `transition-opacity duration-200 ease-out ` +
-        (loading ? 'opacity-100 pointer-events-auto bg-background/75 backdrop-blur-md' : 'opacity-0 pointer-events-none')
-      }
-    >
-      <div
-        className={
-          `bg-card border border-border shadow-2xl p-8 max-w-xs w-full ` +
-          `transition-all duration-200 ease-out ` +
-          (loading ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-1 scale-95')
-        }
-      >
-        <div className="flex justify-center mb-6 text-primary">
-          <PfLoader />
+    <div className="pf-fade-in fixed inset-0 z-[200] flex items-center justify-center bg-foreground/40 p-4">
+      <div role="status" aria-live="polite" className="w-full max-w-xs space-y-4 border border-border bg-background p-6 text-foreground shadow-sm">
+        <div className="flex items-center gap-3">
+          <PfLoader className="h-8 w-8 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold leading-5">{t('dialog.processing-title', 'Processing photos')}</h2>
+            <p className="text-xs leading-4 tabular-nums text-muted-foreground">{hasProgress ? `${Math.min(Math.max(current, 0), total)} / ${total}` : '…'}</p>
+          </div>
         </div>
-
-        <div className="text-center space-y-2">
-          <h3 className="text-base font-bold uppercase tracking-tight">
-            {t('root.processing', '처리 중...')}
-          </h3>
-
-          {hasProgress ? (
-            <p className="text-sm font-mono text-muted-foreground">
-              {safeCurrent} / {safeTotal}
-            </p>
-          ) : (
-            <p className="text-sm font-mono text-muted-foreground">...</p>
-          )}
-
-          {currentFileName ? (
-            <p className="text-xs text-muted-foreground/70 truncate max-w-full px-2">
-              {currentFileName}
-            </p>
-          ) : (
-            <p className="text-xs text-muted-foreground/70">
-              {t('root.heif-processing', 'HEIC/HEIF 파일은 변환 시간이 더 걸릴 수 있습니다')}
-            </p>
-          )}
+        <ProgressBar value={current} max={total} label={t('dialog.processing-title', 'Processing photos')} />
+        <div className="space-y-1">
+          <p className="truncate text-xs leading-4 text-foreground">{currentFileName || t('root.heif-processing', 'HEIC/HEIF files may take longer to convert')}</p>
+          <p className="text-xs leading-4 text-muted-foreground">{t('root.processing', 'This may take a while depending on your device.')}</p>
         </div>
       </div>
     </div>
   );
+};
+
+const Loading = () => {
+  const loading = useUIStore((state) => state.loading);
+  const loadingProgress = useUIStore((state) => state.loadingProgress);
+
+  if (!loading) return null;
+
+  return <LoadingOverlay current={loadingProgress.current} total={loadingProgress.total} currentFileName={loadingProgress.currentFileName} />;
 };
 
 export default Loading;

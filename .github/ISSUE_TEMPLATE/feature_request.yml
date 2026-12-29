@@ -1,0 +1,29 @@
+name: Feature Request
+description: 새로운 프레임 테마, 카메라 브랜드 로고, 기능 아이디어를 제안합니다.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: 제안 유형
+      options:
+        - 새 프레임 테마
+        - 카메라 브랜드 로고 추가
+        - 편집 / 내보내기 기능
+        - UI / 사용성 개선
+        - 기타
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: 제안 내용
+      placeholder: "어떤 기능이 왜 필요한지 설명해 주세요."
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: 참고 자료 (선택)
+      placeholder: "관련 레퍼런스, EXIF 샘플, 레이아웃 예시가 있다면 첨부해 주세요."

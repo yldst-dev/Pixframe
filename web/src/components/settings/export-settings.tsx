@@ -1,73 +1,52 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useStore } from '../../store';
-import Toggle from '../ui/toggle';
+import { useSettingsStore } from '../../stores/settings-store';
+import Field from '../ui/field';
+import SegmentedControl from '../ui/segmented-control';
+import Section from '../ui/section';
+import SelectField from '../ui/select-field';
 import Slider from '../ui/slider';
-import { normalizeIntegerInput, parseIntegerInput } from '../../utils/numeric-input';
-
-interface SettingItemProps {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}
+import TextField, { NumberField } from '../ui/text-field';
+import Toggle from '../ui/toggle';
 
 const FIX_IMAGE_WIDTH_MIN = 100;
 const FIX_IMAGE_WIDTH_MAX = 4000;
-const FIX_IMAGE_WIDTH_FALLBACK = 1920;
 
-const SettingItem: React.FC<SettingItemProps> = ({ title, description, children }) => (
-  <div className="space-y-2">
-    <div>
-      <div className="text-sm font-medium text-gray-900 dark:text-white">
-        {title}
-      </div>
-      {description && (
-        <div className="text-xs text-gray-500 dark:text-gray-400">
-          {description}
-        </div>
-      )}
-    </div>
-    {children}
-  </div>
-);
+const ASPECT_RATIOS = ['free', '1:1', '4:5', '9:16', '5:4', '16:9'];
+const WIDTH_PRESETS = [1080, 1920, 2560, 3840];
+const FORMAT_OPTIONS = [
+  { value: 'jpeg', label: 'JPEG' },
+  { value: 'png', label: 'PNG' },
+];
 
-const ExportSettings = () => {
+const ExportSettings: React.FC = () => {
   const { t } = useTranslation();
-  const { 
-    quality,
-    setQuality,
+  const {
     exportToJpeg,
     setExportToJpeg,
-    fixImageWidth,
-    setFixImageWidth,
+    quality,
+    setQuality,
     enableFixImageWidth,
     setEnableFixImageWidth,
-    showCameraMaker,
-    setShowCameraMaker,
-    showCameraModel,
-    setShowCameraModel,
-    showLensModel,
-    setShowLensModel,
+    fixImageWidth,
+    setFixImageWidth,
+    ratio,
+    setRatio,
+    notCroppedMode,
+    setNotCroppedMode,
     maintainExif,
-    setMaintainExif
-  } = useStore();
-  const [fixImageWidthInput, setFixImageWidthInput] = React.useState(String(fixImageWidth));
+    setMaintainExif,
+    fixWatermark,
+    setFixWatermark,
+    watermark,
+    setWatermark,
+  } = useSettingsStore();
 
-  React.useEffect(() => {
-    setFixImageWidthInput(String(fixImageWidth));
-  }, [fixImageWidth]);
-
-  const commitFixImageWidth = React.useCallback(() => {
-    const fallback = Number.isFinite(fixImageWidth) ? fixImageWidth : FIX_IMAGE_WIDTH_FALLBACK;
-    const value = parseIntegerInput(fixImageWidthInput, fallback, FIX_IMAGE_WIDTH_MIN, FIX_IMAGE_WIDTH_MAX);
-    setFixImageWidthInput(String(value));
-    setFixImageWidth(value);
-  }, [fixImageWidth, fixImageWidthInput, setFixImageWidth]);
-
-  const handleFixImageWidthPreset = React.useCallback((width: number) => {
-    setFixImageWidthInput(String(width));
-    setFixImageWidth(width);
-  }, [setFixImageWidth]);
+  const isFreeRatio = ratio === 'free';
+  const ratioOptions = (ASPECT_RATIOS.includes(ratio) ? ASPECT_RATIOS : [...ASPECT_RATIOS, ratio]).map((value) => ({
+    value,
+    label: value === 'free' ? t('output.ratio-free', 'Free (keep original)') : value,
+  }));
 
   const maintainExifDescription = !maintainExif
     ? t('export.maintain-exif.description.off', 'Original metadata including location (GPS) will be removed.')
@@ -76,150 +55,65 @@ const ExportSettings = () => {
       : t('export.maintain-exif.description.png', 'Original metadata will be written to the PNG eXIf chunk. Some viewers may show limited details.');
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-4">
-        <h3 className="font-medium text-gray-900 dark:text-white">
-          {t('export.format', 'Output Format')}
-        </h3>
-        
-        <SettingItem
-          title={t('export.format.type', 'File Format')}
-          description={t('export.format.type.description', 'Choose output file format')}
-        >
-          <Toggle
-            checked={exportToJpeg}
-            onChange={setExportToJpeg}
-            label={exportToJpeg ? 'JPEG' : 'PNG'}
-          />
-        </SettingItem>
+    <div>
+      <Section title={t('output.section-format', 'Format and quality')}>
+        <Field label={t('export.format.type', 'File format')}>
+          {({ labelId }) => <SegmentedControl ariaLabelledBy={labelId} options={FORMAT_OPTIONS} value={exportToJpeg ? 'jpeg' : 'png'} onChange={(value) => setExportToJpeg(value === 'jpeg')} />}
+        </Field>
 
-        {exportToJpeg && (
-          <SettingItem
-            title={t('export.quality', 'Quality')}
-            description={t('export.quality.description', 'Higher quality = larger file size')}
-          >
-            <div className="space-y-2">
-              <Slider
-                min={0.1}
-                max={1}
-                step={0.1}
-                value={quality}
-                onChange={setQuality}
-                className="w-full"
-              />
-              <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400">
-                <span>{t('export.quality.low', '낮음 (10%)')}</span>
-                <span className="font-medium">{Math.round(quality * 100)}%</span>
-                <span>{t('export.quality.high', '높음 (100%)')}</span>
-              </div>
+        <Field label={t('export.quality', 'Quality')} help={exportToJpeg ? t('export.quality.description', 'Higher quality = larger file size') : t('output.quality-png-note', 'PNG is lossless, so quality does not apply.')}>
+          {({ id, labelId, describedBy }) => (
+            <div className="flex items-center gap-3">
+              <Slider aria-labelledby={labelId} min={0.1} max={1} step={0.05} value={quality} onChange={setQuality} disabled={!exportToJpeg} className="min-w-0 flex-1" />
+              <NumberField id={id} describedBy={describedBy} className="w-24 shrink-0" suffix="%" min={10} max={100} value={Math.round(quality * 100)} disabled={!exportToJpeg} onCommit={(value) => setQuality(value / 100)} />
             </div>
-          </SettingItem>
-        )}
+          )}
+        </Field>
+      </Section>
 
-        <SettingItem
-          title={t('export.width.enable', '너비 고정')}
-          description={t('export.width.enable.description', '모든 이미지를 동일한 너비로 출력합니다')}
-        >
-          <div className="space-y-3">
-            <Toggle
-              checked={enableFixImageWidth}
-              onChange={setEnableFixImageWidth}
-              label={enableFixImageWidth ? t('export.width.enabled', '너비 고정 활성화') : t('export.width.disabled', '원본 크기 유지')}
-            />
-            
-            {enableFixImageWidth && (
-              <div className="ml-6 space-y-2">
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    autoComplete="off"
-                    value={fixImageWidthInput}
-                    onChange={(e) => setFixImageWidthInput(normalizeIntegerInput(e.target.value))}
-                    onBlur={commitFixImageWidth}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.currentTarget.blur();
-                      }
-                    }}
-                    className="w-20 px-2 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-                  />
-                  <span className="text-sm text-gray-500 dark:text-gray-400">px</span>
-                </div>
-                <div className="text-xs text-gray-500 dark:text-gray-400">
-                  {t('export.width.range', '범위: 100 ~ 4000px (권장: 1920px)')}
-                </div>
-                <div className="flex space-x-2">
-                  {[1080, 1920, 2560, 3840].map(width => (
-                    <button
-                      key={width}
-                      onClick={() => handleFixImageWidthPreset(width)}
-                      className={`px-2 py-1 text-xs rounded border transition-colors ${
-                        fixImageWidth === width
-                          ? 'bg-blue-100 border-blue-300 text-blue-700 dark:bg-blue-900/30 dark:border-blue-600 dark:text-blue-300'
-                          : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-600'
-                      }`}
-                    >
-                      {width}p
-                    </button>
-                  ))}
-                </div>
+      <Section title={t('output.section-size', 'Size and shape')}>
+        <Toggle checked={enableFixImageWidth} onChange={setEnableFixImageWidth} label={t('export.width.enable', 'Fixed width')} description={t('output.fixed-width-help', 'Resizes the longer side of every photo.')} />
+
+        {enableFixImageWidth && (
+          <Field label={t('root.settings.image-width', 'Image width (px)')} help={t('export.width.range', 'Range: 100 to 4000 px (recommended: 1920 px)')}>
+            {({ id, describedBy }) => (
+              <div className="flex flex-col gap-2">
+                <NumberField id={id} describedBy={describedBy} suffix="px" min={FIX_IMAGE_WIDTH_MIN} max={FIX_IMAGE_WIDTH_MAX} value={fixImageWidth} onCommit={setFixImageWidth} />
+                <SegmentedControl
+                  size="sm"
+                  ariaLabel={t('output.width-presets', 'Width presets')}
+                  value={String(fixImageWidth)}
+                  options={WIDTH_PRESETS.map((width) => ({ value: String(width), label: String(width) }))}
+                  onChange={(value) => setFixImageWidth(Number(value))}
+                />
               </div>
             )}
-          </div>
-        </SettingItem>
-      </div>
+          </Field>
+        )}
 
-      <div className="border-t border-gray-200 dark:border-gray-700"></div>
+        <Field label={t('output.aspect-ratio', 'Aspect ratio')}>{({ id }) => <SelectField id={id} value={ratio} options={ratioOptions} onChange={setRatio} />}</Field>
 
-      <div className="space-y-4">
-        <h3 className="font-medium text-gray-900 dark:text-white">
-          {t('export.metadata', 'Metadata Display')}
-        </h3>
+        <Toggle
+          checked={!notCroppedMode}
+          onChange={(checked) => setNotCroppedMode(!checked)}
+          disabled={isFreeRatio}
+          label={t('output.crop-to-fill', 'Crop to fill')}
+          description={isFreeRatio ? t('output.crop-needs-ratio', 'Pick an aspect ratio to use this option.') : t('output.crop-to-fill-help', 'On: the photo fills the frame and the overflow is cropped. Off: the whole photo stays visible.')}
+        />
+      </Section>
 
-        <div className="space-y-4">
-          <Toggle
-            checked={showCameraMaker}
-            onChange={setShowCameraMaker}
-            label={t('export.show-camera-maker', 'Show Camera Maker')}
-          />
-          
-          <Toggle
-            checked={showCameraModel}
-            onChange={setShowCameraModel}
-            label={t('export.show-camera-model', 'Show Camera Model')}
-          />
-          
-          <Toggle
-            checked={showLensModel}
-            onChange={setShowLensModel}
-            label={t('export.show-lens-model', 'Show Lens Model')}
-          />
-        </div>
-      </div>
+      <Section title={t('output.section-metadata', 'Metadata')}>
+        <Toggle checked={maintainExif} onChange={setMaintainExif} label={t('export.maintain-exif', 'Keep original EXIF data')} description={maintainExifDescription} />
+      </Section>
 
-      <div className="border-t border-gray-200 dark:border-gray-700"></div>
-
-      <div className="space-y-4">
-        <h3 className="font-medium text-gray-900 dark:text-white">
-          {t('export.advanced', 'Advanced Options')}
-        </h3>
-
-        <div className="space-y-4">
-          <div className="space-y-1">
-            <Toggle
-              checked={maintainExif}
-              onChange={setMaintainExif}
-              label={t('export.maintain-exif', 'Preserve Original EXIF Data')}
-            />
-            <div className="text-xs text-gray-500 dark:text-gray-400">
-              {maintainExifDescription}
-            </div>
-          </div>
-        </div>
-      </div>
-
+      <Section title={t('output.section-watermark', 'Watermark')}>
+        <Toggle checked={fixWatermark} onChange={setFixWatermark} label={t('root.settings.fix-watermark', 'Add watermark')} />
+        {fixWatermark && (
+          <Field label={t('root.settings.watermark', 'Watermark text')}>
+            {({ id }) => <TextField id={id} value={watermark} commitDelayMs={300} clearable onChange={setWatermark} placeholder={t('output.watermark-placeholder', 'Text to stamp on every photo')} />}
+          </Field>
+        )}
+      </Section>
     </div>
   );
 };

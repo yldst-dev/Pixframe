@@ -39,24 +39,4 @@ type ThemeOption = (StringOption | NumberOption | BooleanOption | SelectOption |
 
 type ThemeOptionInput = Map<string, string | number | boolean>;
 
-const getConverter = (type: string): typeof String | typeof Number | typeof Boolean => {
-  switch (type) {
-    case 'string':
-    case 'select':
-    case 'color':
-      return String;
-
-    case 'number':
-    case 'range-slider':
-      return Number;
-
-    case 'boolean':
-      return Boolean;
-
-    default:
-      throw new Error(`Unknown type: ${type}`);
-  }
-};
-
-export { getConverter };
 export type { ThemeOption, ThemeOptionInput };

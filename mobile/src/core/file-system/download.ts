@@ -4,6 +4,7 @@ import saveAs from 'file-saver';
 import { blobToDataUrl } from '../export/blob';
 
 const ALBUM_NAME = 'EXIF Frame';
+const MAX_SAVE_ATTEMPTS = 3;
 let albumIdentifierCache: string | null = null;
 let androidLastStamp = 0;
 let androidStampSequence = 0;
@@ -95,17 +96,26 @@ async function resolveNativePath(data: DownloadData): Promise<string> {
   return await blobToDataUrl(data);
 }
 
+function isPermissionDenied(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) {
+    return false;
+  }
+
+  return (error as { code?: unknown }).code === 'accessDenied';
+}
+
 async function saveNativePhoto(filename: string, data: DownloadData): Promise<void> {
   const platform = Capacitor.getPlatform();
-  const albumIdentifier = platform === 'android' ? await resolveAlbumIdentifier() : undefined;
   const path = await resolveNativePath(data);
+  const nativeFilename = platform === 'android' ? resolveNativeFilename(filename) : filename;
   let lastError: unknown = null;
 
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < MAX_SAVE_ATTEMPTS; attempt += 1) {
     try {
       if (platform === 'android') {
+        const albumIdentifier = await resolveAlbumIdentifier();
         await Media.savePhoto({
-          fileName: resolveNativeFilename(filename),
+          fileName: nativeFilename,
           path,
           albumIdentifier,
         });
@@ -117,6 +127,10 @@ async function saveNativePhoto(filename: string, data: DownloadData): Promise<vo
       return;
     } catch (error) {
       lastError = error;
+      albumIdentifierCache = null;
+      if (isPermissionDenied(error)) {
+        break;
+      }
       await sleep(150 * (attempt + 1));
     }
   }

@@ -2,39 +2,20 @@ import { create } from 'zustand';
 import Photo from '../core/photo';
 
 const revokePhotoUrls = (photos: Photo[]) => {
-  photos.forEach((photo) => {
-    const urls = new Set<string>();
-    if (photo.image?.src?.startsWith('blob:')) {
-      urls.add(photo.image.src);
-    }
-    if (photo.thumbnail?.startsWith('blob:')) {
-      urls.add(photo.thumbnail);
-    }
-    urls.forEach((url) => URL.revokeObjectURL(url));
-  });
+  photos.forEach((photo) => photo.dispose());
 };
 
 export interface PhotoState {
   photos: Photo[];
   queuedFiles: File[];
-  preview: Photo | null;
-  previewPhoto: Photo | null;
-  overrideMetadataTarget: Photo | null;
 }
 
 export interface PhotoActions {
-  setPhotos: (photos: Photo[]) => void;
-  addPhoto: (photo: Photo) => void;
   addPhotos: (photos: Photo[]) => void;
   removePhoto: (index: number) => void;
   clearAllPhotos: () => void;
-  setQueuedFiles: (files: File[]) => void;
   enqueueFiles: (files: File[]) => void;
   takeQueuedFiles: (count: number) => File[];
-  clearQueuedFiles: () => void;
-  setPreview: (preview: Photo | null) => void;
-  setPreviewPhoto: (previewPhoto: Photo | null) => void;
-  setOverrideMetadataTarget: (target: Photo) => void;
 }
 
 export type PhotoStore = PhotoState & PhotoActions;
@@ -42,23 +23,7 @@ export type PhotoStore = PhotoState & PhotoActions;
 export const usePhotoStore = create<PhotoStore>((set) => ({
   photos: [],
   queuedFiles: [],
-  preview: null,
-  previewPhoto: null,
-  overrideMetadataTarget: null,
 
-  setPhotos: (photos: Photo[]) =>
-    set((state) => {
-      const nextPhotos = new Set(photos);
-      const removedPhotos = state.photos.filter((photo) => !nextPhotos.has(photo));
-      if (removedPhotos.length > 0) {
-        revokePhotoUrls(removedPhotos);
-      }
-      return { photos };
-    }),
-  addPhoto: (photo: Photo) =>
-    set((state) => ({
-      photos: [...state.photos, photo],
-    })),
   addPhotos: (photos: Photo[]) =>
     set((state) => ({
       photos: [...state.photos, ...photos],
@@ -80,7 +45,6 @@ export const usePhotoStore = create<PhotoStore>((set) => ({
       }
       return { photos: [] };
     }),
-  setQueuedFiles: (files: File[]) => set({ queuedFiles: files }),
   enqueueFiles: (files: File[]) =>
     set((state) => ({
       queuedFiles: [...state.queuedFiles, ...files],
@@ -88,15 +52,12 @@ export const usePhotoStore = create<PhotoStore>((set) => ({
   takeQueuedFiles: (count: number) => {
     let queuedFiles: File[] = [];
     set((state) => {
-      queuedFiles = state.queuedFiles.slice(0, count);
+      const takeCount = Math.max(0, Math.floor(count));
+      queuedFiles = state.queuedFiles.slice(0, takeCount);
       return {
-        queuedFiles: state.queuedFiles.slice(count),
+        queuedFiles: state.queuedFiles.slice(takeCount),
       };
     });
     return queuedFiles;
   },
-  clearQueuedFiles: () => set({ queuedFiles: [] }),
-  setPreview: (preview: Photo | null) => set({ preview }),
-  setPreviewPhoto: (previewPhoto: Photo | null) => set({ previewPhoto }),
-  setOverrideMetadataTarget: (target: Photo) => set({ overrideMetadataTarget: target }),
 }));

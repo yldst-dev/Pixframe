@@ -4,6 +4,7 @@ import sandbox from '../../core/drawing/sandbox';
 import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import Font from '../../fonts';
+import shrinkToFit from '../shrink-to-fit';
 
 const MONITOR_OPTIONS: ThemeOption[] = [
   { id: 'BACKGROUND_COLOR', type: 'color', default: '#000000', description: '#ffffff is white, #000000 is black' },
@@ -44,23 +45,25 @@ const MONITOR_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput, store: S
   const context = canvas.getContext('2d')!;
   context.fillStyle = TEXT_COLOR;
   context.textBaseline = 'middle';
-  context.font = `${FONT_STYLE} ${FONT_WEIGHT} ${FONT_SIZE}px ${FONT_FAMILY}`;
   context.textAlign = 'center';
 
-  if (COMPACT) {
-    const targetWidth = canvas.width / 2;
-    if (!store.disableExposureMeter) {
-      context.fillText(`${photo.fNumber?.replace('f/', 'F')}`, (canvas.width - targetWidth) / 2 + (targetWidth / 5) * 1, canvas.height - PADDING_BOTTOM / 2);
-      context.fillText(`${photo.exposureTime}`, (canvas.width - targetWidth) / 2 + (targetWidth / 5) * 2, canvas.height - PADDING_BOTTOM / 2);
-      context.fillText(`${photo.iso}`, (canvas.width - targetWidth) / 2 + (targetWidth / 5) * 3, canvas.height - PADDING_BOTTOM / 2);
-      context.fillText(`${photo.focalLength}`, (canvas.width - targetWidth) / 2 + (targetWidth / 5) * 4, canvas.height - PADDING_BOTTOM / 2);
-    }
-  } else {
-    if (!store.disableExposureMeter) {
-      context.fillText(`${photo.fNumber?.replace('f/', 'F')}`, (canvas.width / 5) * 1, canvas.height - PADDING_BOTTOM / 2);
-      context.fillText(`${photo.exposureTime}`, (canvas.width / 5) * 2, canvas.height - PADDING_BOTTOM / 2);
-      context.fillText(`${photo.iso}`, (canvas.width / 5) * 3, canvas.height - PADDING_BOTTOM / 2);
-      context.fillText(`${photo.focalLength}`, (canvas.width / 5) * 4, canvas.height - PADDING_BOTTOM / 2);
+  if (!store.disableExposureMeter) {
+    const items = [photo.fNumber?.replace('f/', 'F') || '', photo.exposureTime || '', photo.iso || '', photo.focalLength || ''].filter(Boolean);
+    if (items.length > 0) {
+      const targetWidth = COMPACT ? canvas.width / 2 : canvas.width;
+      const startX = (canvas.width - targetWidth) / 2;
+      const slotWidth = targetWidth / (items.length + 1);
+      const maxItemWidth = Math.max(1, slotWidth - 20);
+      const fontOf = (size: number) => `${FONT_STYLE} ${FONT_WEIGHT} ${size}px ${FONT_FAMILY}`;
+      const fittedSize = shrinkToFit(FONT_SIZE, (candidate) => {
+        context.font = fontOf(candidate);
+        return items.some((item) => context.measureText(item).width > maxItemWidth);
+      });
+      context.font = fontOf(fittedSize);
+      const y = canvas.height - PADDING_BOTTOM / 2;
+      items.forEach((item, index) => {
+        context.fillText(item, startX + slotWidth * (index + 1), y);
+      });
     }
   }
 

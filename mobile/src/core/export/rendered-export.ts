@@ -1,6 +1,6 @@
 import { encodeCanvas } from './encode';
 import { resolveExportFormat, resolveJpegQuality } from './format';
-import { applyExifMetadata, ExportExifMetadata } from './metadata';
+import { applyExifMetadata, ExifOutputSize, ExportExifMetadata } from './metadata';
 import { ExportFormat } from './types';
 import resize from '../drawing/resize';
 
@@ -33,12 +33,19 @@ const uniqueQualities = (values: number[]): number[] => {
     });
 };
 
-const withMetadata = async (blob: Blob, sourceFile: File | undefined, format: ExportFormat, maintainExif: boolean | undefined, fallbackMetadata: ExportExifMetadata | undefined): Promise<Blob> =>
-  sourceFile ? await applyExifMetadata(blob, sourceFile, format, maintainExif === true, fallbackMetadata) : blob;
+const withMetadata = async (
+  blob: Blob,
+  sourceFile: File | undefined,
+  format: ExportFormat,
+  maintainExif: boolean | undefined,
+  fallbackMetadata: ExportExifMetadata | undefined,
+  outputSize: ExifOutputSize,
+): Promise<Blob> => (sourceFile ? await applyExifMetadata(blob, sourceFile, format, maintainExif === true, fallbackMetadata, outputSize) : blob);
 
 const encodeCandidate = async (canvas: HTMLCanvasElement, format: ExportFormat, quality: number, options: RenderedExportOptions): Promise<RenderedExportResult> => {
+  const outputSize = { height: canvas.height, width: canvas.width };
   const encodedBlob = await encodeCanvas(canvas, format, quality);
-  const blob = await withMetadata(encodedBlob, options.sourceFile, format, options.maintainExif, options.fallbackMetadata);
+  const blob = await withMetadata(encodedBlob, options.sourceFile, format, options.maintainExif, options.fallbackMetadata, outputSize);
   return { blob, format };
 };
 

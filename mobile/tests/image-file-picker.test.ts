@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { FileInputLike, ImageFilePickerDeps, openImageFilePicker } from '../src/utils/image-file-picker';
+import { FileInputLike, ImageFilePickerDeps, openFileBrowser, openPhotoLibrary } from '../src/utils/image-file-picker';
 
 const createFileList = (files: File[]): FileList => {
   const fileList: Partial<FileList> & { [index: number]: File } = {
@@ -33,7 +33,7 @@ const createDeps = () => {
   return { input, appendInput, removeInput, deps };
 };
 
-describe('openImageFilePicker', () => {
+describe('image-file-picker', () => {
   it('appends input before click', async () => {
     const { input, appendInput, deps } = createDeps();
 
@@ -42,7 +42,7 @@ describe('openImageFilePicker', () => {
       input.onchange?.({ target: { files: createFileList([]) } });
     });
 
-    await openImageFilePicker(deps);
+    await openFileBrowser(deps);
   });
 
   it('sets default attributes', async () => {
@@ -52,10 +52,10 @@ describe('openImageFilePicker', () => {
       input.onchange?.({ target: { files: createFileList([]) } });
     });
 
-    await openImageFilePicker(deps);
+    await openPhotoLibrary(deps);
 
     expect(input.type).toBe('file');
-    expect(input.accept).toBe('image/*,.heic,.heif');
+    expect(input.accept).toBe('.jpg,.jpeg,.png,.gif,.webp,.bmp,.tiff,.heic,.heif');
     expect(input.multiple).toBe(true);
   });
 
@@ -68,7 +68,7 @@ describe('openImageFilePicker', () => {
       input.onchange?.({ target: { files: createFileList([fileA, fileB]) } });
     });
 
-    const files = await openImageFilePicker(deps);
+    const files = await openFileBrowser(deps);
 
     expect(files).toEqual([fileA, fileB]);
     expect(removeInput).toHaveBeenCalledWith(input);

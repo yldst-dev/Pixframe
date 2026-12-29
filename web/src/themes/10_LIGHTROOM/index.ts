@@ -5,6 +5,7 @@ import { ThemeFunc } from '../../core/drawing/theme';
 import { ThemeOption, ThemeOptionInput } from '../../pages/theme/types/theme-option';
 import Font from '../../fonts';
 import { getShortMakerName } from '../../utils/short-maker-name';
+import shrinkToFit from '../shrink-to-fit';
 
 const LIGHTROOM_OPTIONS: ThemeOption[] = [
   { id: 'BACKGROUND_COLOR', type: 'color', default: '#1f1f1f', description: '#ffffff is white, #000000 is black' },
@@ -50,25 +51,40 @@ const LIGHTROOM_FUNC: ThemeFunc = (photo: Photo, input: ThemeOptionInput, store:
   // For portrait: use shorter text and smaller spacing
   const textSpacing = isPortrait ? '  ' : '    ';
 
-  if (!store.disableExposureMeter) {
-    context.fillText([`${photo.iso}`, `${photo.exposureTime}`, photo.fNumber, `${photo.focalLength}`].join(textSpacing), PADDING_LEFT, canvas.height - PADDING_BOTTOM / 2);
-  }
-
   // Use short maker name for portrait images
   const makerName = isPortrait ? getShortMakerName(photo.make) : photo.make;
 
+  const exposureText = store.disableExposureMeter ? '' : [`${photo.iso}`, `${photo.exposureTime}`, photo.fNumber, `${photo.focalLength}`].filter(Boolean).join(textSpacing);
+  const centerText = [makerName, photo.model, photo.lensModel]
+    .filter(Boolean)
+    .map((value) => value!.trim())
+    .join(textSpacing);
+  const takenAtText = photo.takenAt;
+
+  const fontOf = (size: number) => `${FONT_STYLE} ${FONT_WEIGHT} ${size}px ${FONT_FAMILY}`;
+  const widthOf = (size: number, text: string) => {
+    context.font = fontOf(size);
+    return text ? context.measureText(text).width : 0;
+  };
+  const gap = FONT_SIZE;
+  const fontSize = shrinkToFit(FONT_SIZE, (size) => {
+    const leftWidth = widthOf(size, exposureText);
+    const rightWidth = widthOf(size, takenAtText);
+    const leftEdge = PADDING_LEFT + (leftWidth ? leftWidth + gap : 0);
+    const rightEdge = canvas.width - PADDING_RIGHT - (rightWidth ? rightWidth + gap : 0);
+    return widthOf(size, centerText) > 2 * Math.min(canvas.width / 2 - leftEdge, rightEdge - canvas.width / 2);
+  });
+  context.font = fontOf(fontSize);
+
+  if (!store.disableExposureMeter) {
+    context.fillText(exposureText, PADDING_LEFT, canvas.height - PADDING_BOTTOM / 2);
+  }
+
   context.textAlign = 'center';
-  context.fillText(
-    [makerName, photo.model, photo.lensModel]
-      .filter(Boolean)
-      .map((value) => value!.trim())
-      .join(textSpacing),
-    canvas.width / 2,
-    canvas.height - PADDING_BOTTOM / 2
-  );
+  context.fillText(centerText, canvas.width / 2, canvas.height - PADDING_BOTTOM / 2);
 
   context.textAlign = 'right';
-  context.fillText(photo.takenAt, canvas.width - PADDING_RIGHT, canvas.height - PADDING_BOTTOM / 2);
+  context.fillText(takenAtText, canvas.width - PADDING_RIGHT, canvas.height - PADDING_BOTTOM / 2);
 
   return canvas;
 };

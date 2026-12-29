@@ -1,18 +1,14 @@
 import { create } from 'zustand';
-import { PanelPosition } from '../types';
+import type { PhotoIntakeReport } from '../core/photo-intake';
 import { SafeStorage } from '../utils/safe-storage';
+
+export type { IntakeFailure, IntakeFailureReason } from '../core/intake-failure';
+export type { PhotoIntakeReport } from '../core/photo-intake';
 
 export interface LoadingProgress {
   current: number;
   total: number;
   currentFileName: string;
-}
-
-export interface PhotoQueueNotice {
-  acceptedCount: number;
-  queuedCount: number;
-  queueTotal: number;
-  activeLimit: number;
 }
 
 const DEFAULT_LOADING_PROGRESS: LoadingProgress = {
@@ -21,79 +17,43 @@ const DEFAULT_LOADING_PROGRESS: LoadingProgress = {
   currentFileName: '',
 };
 
+export type SettingsTab = 'theme' | 'output' | 'display' | 'app';
+
 export interface UIState {
-  tabIndex: number;
-  openedPanel: PanelPosition;
-  overrideMetadataIndexPopup: boolean;
+  settingsTab: SettingsTab;
+  settingsTabRequestId: number;
   addOverridableMetadataPopup: boolean;
-  openedAddPhotoErrorDialog: boolean;
-  languagePopover: boolean;
-  dateNotationPopover: boolean;
-  ratioPopover: boolean;
-  overrideMetadataPopup: boolean;
   loading: boolean;
   loadingProgress: LoadingProgress;
-  photoQueueNotice: PhotoQueueNotice | null;
+  photoIntakeReport: PhotoIntakeReport | null;
   darkMode: boolean;
 }
 
 export interface UIActions {
-  setTabIndex: (tabIndex: number) => void;
-  setOpenedPanel: (panel: PanelPosition) => void;
-  setOverrideMetadataIndexPopup: (opened: boolean) => void;
+  setSettingsTab: (tab: SettingsTab) => void;
   setAddOverridableMetadataPopup: (opened: boolean) => void;
-  setOpenedAddPhotoErrorDialog: (opened: boolean) => void;
-  setLanguagePopover: (opened: boolean) => void;
-  setDateNotationPopover: (opened: boolean) => void;
-  setRatioPopover: (opened: boolean) => void;
-  setOverrideMetadataPopup: (opened: boolean) => void;
   setLoading: (loading: boolean) => void;
-  setLoadingProgress: (loadingProgress: LoadingProgress | number) => void;
-  resetLoadingProgress: () => void;
-  setPhotoQueueNotice: (notice: PhotoQueueNotice | null) => void;
+  setLoadingProgress: (progress: LoadingProgress) => void;
+  setPhotoIntakeReport: (report: PhotoIntakeReport | null) => void;
   setDarkMode: (darkMode: boolean) => void;
 }
 
 export type UIStore = UIState & UIActions;
 
 export const useUIStore = create<UIStore>((set) => ({
-  tabIndex: 0,
-  openedPanel: null,
-  overrideMetadataIndexPopup: false,
+  settingsTab: 'theme',
+  settingsTabRequestId: 0,
   addOverridableMetadataPopup: false,
-  openedAddPhotoErrorDialog: false,
-  languagePopover: false,
-  dateNotationPopover: false,
-  ratioPopover: false,
-  overrideMetadataPopup: false,
   loading: false,
   loadingProgress: DEFAULT_LOADING_PROGRESS,
-  photoQueueNotice: null,
+  photoIntakeReport: null,
   darkMode: SafeStorage.getBooleanItem('darkMode', false),
 
-  setTabIndex: (tabIndex: number) => set({ tabIndex }),
-  setOpenedPanel: (panel: PanelPosition) => set({ openedPanel: panel }),
-  setOverrideMetadataIndexPopup: (opened: boolean) => set({ overrideMetadataIndexPopup: opened }),
+  setSettingsTab: (tab: SettingsTab) => set((state) => ({ settingsTab: tab, settingsTabRequestId: state.settingsTabRequestId + 1 })),
   setAddOverridableMetadataPopup: (opened: boolean) => set({ addOverridableMetadataPopup: opened }),
-  setOpenedAddPhotoErrorDialog: (opened: boolean) => set({ openedAddPhotoErrorDialog: opened }),
-  setLanguagePopover: (opened: boolean) => set({ languagePopover: opened }),
-  setDateNotationPopover: (opened: boolean) => set({ dateNotationPopover: opened }),
-  setRatioPopover: (opened: boolean) => set({ ratioPopover: opened }),
-  setOverrideMetadataPopup: (opened: boolean) => set({ overrideMetadataPopup: opened }),
   setLoading: (loading: boolean) => set({ loading, loadingProgress: DEFAULT_LOADING_PROGRESS }),
-  setLoadingProgress: (loadingProgress: LoadingProgress | number) =>
-    set({
-      loadingProgress:
-        typeof loadingProgress === 'number'
-          ? {
-              current: Math.min(100, Math.max(0, Math.round(loadingProgress))),
-              total: 100,
-              currentFileName: '',
-            }
-          : loadingProgress,
-    }),
-  resetLoadingProgress: () => set({ loadingProgress: DEFAULT_LOADING_PROGRESS }),
-  setPhotoQueueNotice: (notice: PhotoQueueNotice | null) => set({ photoQueueNotice: notice }),
+  setLoadingProgress: (progress: LoadingProgress) => set({ loadingProgress: progress }),
+  setPhotoIntakeReport: (report: PhotoIntakeReport | null) => set({ photoIntakeReport: report }),
   setDarkMode: (darkMode: boolean) =>
     set(() => {
       try {

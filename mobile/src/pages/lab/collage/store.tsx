@@ -32,8 +32,7 @@ type Store = {
   loading: boolean;
   setLoading: (loading: boolean) => void;
   loadingProgress: LoadingProgress;
-  setLoadingProgress: (loadingProgress: LoadingProgress | number) => void;
-  resetLoadingProgress: () => void;
+  setLoadingProgress: (progress: LoadingProgress) => void;
 
   backgroundColor: string;
   setBackgroundColor: (backgroundColor: string) => void;
@@ -70,26 +69,15 @@ export const useStore = create<Store>((set) => ({
   loading: false,
   setLoading: (loading) => set({ loading, loadingProgress: DEFAULT_LOADING_PROGRESS }),
   loadingProgress: DEFAULT_LOADING_PROGRESS,
-  setLoadingProgress: (loadingProgress) =>
-    set({
-      loadingProgress:
-        typeof loadingProgress === 'number'
-          ? {
-              current: Math.min(100, Math.max(0, Math.round(loadingProgress))),
-              total: 100,
-              currentFileName: '',
-            }
-          : loadingProgress,
-    }),
-  resetLoadingProgress: () => set({ loadingProgress: DEFAULT_LOADING_PROGRESS }),
+  setLoadingProgress: (progress) => set({ loadingProgress: progress }),
 
-  backgroundColor: SafeStorage.getItem('lab:backgroundColor', '#ffffff'),
+  backgroundColor: SafeStorage.getItem('lab:backgroundColor', '') || '#ffffff',
   setBackgroundColor: (backgroundColor) => {
     SafeStorage.setItem('lab:backgroundColor', backgroundColor);
     set({ backgroundColor });
   },
 
-  ratio: SafeStorage.getItem('lab:ratio', '4:5'),
+  ratio: SafeStorage.getItem('lab:ratio', '') || '4:5',
   setRatio: (ratio) => {
     SafeStorage.setItem('lab:ratio', ratio);
     set({ ratio });

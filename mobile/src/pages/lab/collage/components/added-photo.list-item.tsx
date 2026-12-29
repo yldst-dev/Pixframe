@@ -1,26 +1,28 @@
-import { ListItem } from 'konsta/react';
+import { useTranslation } from 'react-i18next';
 import { useStore } from '../store';
 import RemoveOnePhotoButton from './remove-one-photo.button';
 
 const AddedPhotoListItem = () => {
-  const { photos } = useStore();
+  const { t } = useTranslation();
+  const photos = useStore((state) => state.photos);
+
+  if (photos.length === 0) {
+    return <p className="border border-dashed border-input px-4 py-6 text-center text-[13px] leading-5 text-muted-foreground">{t('workspace.photos-empty', 'No photos added yet')}</p>;
+  }
 
   return (
-    <>
-      {photos.map((photo, index) => (
-        <ListItem
-          key={index}
-          media={<img src={photo.thumbnail} alt={photo.file.name} style={{ width: '8rem', height: '5rem', objectFit: 'cover', borderRadius: '0.5rem' }} />}
-          title={photo.file.name}
-          text={`${photo.takenAt}`}
-          footer={
-            <div className="flex space-x-1 mt-1">
-              <RemoveOnePhotoButton index={index} />
-            </div>
-          }
-        />
+    <ul className="border border-border">
+      {photos.map((photo) => (
+        <li key={photo.id} className="flex h-16 items-center gap-3 border-b border-border pl-3 pr-2 last:border-b-0">
+          <img src={photo.thumbnail} alt="" draggable={false} decoding="async" className="h-12 w-12 shrink-0 border border-border bg-muted object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] leading-5">{photo.file.name}</p>
+            <p className="truncate text-xs leading-4 tabular-nums text-muted-foreground">{photo.takenAt || `${photo.width}×${photo.height}`}</p>
+          </div>
+          <RemoveOnePhotoButton photo={photo} />
+        </li>
       ))}
-    </>
+    </ul>
   );
 };
 
