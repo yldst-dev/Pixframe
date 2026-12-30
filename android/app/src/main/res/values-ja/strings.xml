@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixframe</string>
+    <string name="hero_subtitle">フォトフレーム &amp; EXIF スタジオ</string>
+
+    <string name="action_pick_gallery">写真を選ぶ</string>
+    <string name="action_gallery">ギャラリー</string>
+    <string name="action_files">ファイル</string>
+    <string name="action_collage">コラージュ</string>
+    <string name="action_add_photos">写真を追加</string>
+    <string name="action_save">保存</string>
+    <string name="action_save_count">%1$d枚を保存</string>
+    <string name="action_more_save_options">その他の保存方法</string>
+    <string name="action_share_current">共有</string>
+    <string name="action_share_all">すべて共有</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_clear">クリア</string>
+    <string name="action_reset">リセット</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_back">戻る</string>
+    <string name="action_resume_editing">編集を続ける (%1$d枚)</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_toggle_backdrop">背景を切替</string>
+    <string name="action_remove_photo">写真を削除</string>
+
+    <string name="tab_frame">フレーム</string>
+    <string name="tab_exif">EXIF</string>
+    <string name="tab_export">出力</string>
+    <string name="tab_settings">設定</string>
+
+    <string name="save_current_only">この写真のみ保存</string>
+    <string name="save_all_gallery">すべてギャラリーへ保存</string>
+    <string name="save_to_folder">フォルダに保存</string>
+    <string name="save_as_zip">ZIPで保存</string>
+
+    <string name="tool_theme_options">フレーム設定</string>
+    <string name="tool_exif">カメラ・EXIF</string>
+    <string name="tool_export">書き出し</string>
+    <string name="tool_settings">設定</string>
+
+    <string name="theme_dark_frame">ダークフレーム</string>
+    <string name="theme_no_options">このフレームには調整項目がありません。</string>
+
+    <string name="sheet_exif_title">カメラ・EXIF</string>
+    <string name="sheet_export_title">書き出し</string>
+    <string name="sheet_app_settings_title">設定</string>
+
+    <string name="section_presets">プリセット</string>
+    <string name="section_camera_info">カメラ情報</string>
+    <string name="section_exposure">露出情報</string>
+    <string name="section_date">日付形式</string>
+    <string name="section_format">形式</string>
+    <string name="section_frame_size">比率・サイズ</string>
+    <string name="section_watermark">透かし</string>
+    <string name="section_appearance">外観</string>
+    <string name="section_language">言語</string>
+
+    <string name="preset_photo_original">写真のEXIF</string>
+    <string name="preset_add">プリセット追加</string>
+    <string name="preset_add_title">新しいプリセット</string>
+    <string name="preset_name">プリセット名</string>
+
+    <string name="label_camera_maker">メーカー</string>
+    <string name="label_camera_model">カメラ機種</string>
+    <string name="label_lens_model">レンズ</string>
+    <string name="override_maker">メーカーを上書き</string>
+    <string name="override_model">機種を上書き</string>
+    <string name="override_lens">レンズを上書き</string>
+    <string name="focal_35mm">35mm換算</string>
+    <string name="focal_actual">実焦点距離</string>
+    <string name="focal_crop">倍率指定</string>
+    <string name="label_crop_factor">クロップ倍率</string>
+    <string name="label_hide_exposure">露出情報を隠す</string>
+    <string name="date_none">非表示</string>
+
+    <string name="label_quality">画質</string>
+    <string name="label_keep_exif">元のEXIFを保持</string>
+    <string name="ratio_original">オリジナル</string>
+    <string name="label_crop_to_fill">枠いっぱいにトリミング</string>
+    <string name="label_fixed_width">長辺サイズ固定</string>
+    <string name="label_long_edge">長辺</string>
+    <string name="label_watermark">透かしを追加</string>
+    <string name="label_watermark_text">透かしテキスト</string>
+
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="label_dynamic_color">Material You ダイナミックカラー</string>
+    <string name="label_haptics">触覚フィードバック</string>
+    <string name="lang_system">システム設定</string>
+
+    <string name="opt_background_color">背景色</string>
+    <string name="opt_text_color">文字色</string>
+    <string name="opt_text_alpha">不透明度</string>
+    <string name="opt_text_align">配置</string>
+    <string name="opt_padding_inside">写真に重ねる</string>
+    <string name="opt_padding_top">上余白</string>
+    <string name="opt_padding_bottom">下余白</string>
+    <string name="opt_padding_left">左余白</string>
+    <string name="opt_padding_right">右余白</string>
+    <string name="opt_font_style">スタイル</string>
+    <string name="opt_font_weight">太さ</string>
+    <string name="opt_font_size">サイズ</string>
+    <string name="opt_font_family">フォント</string>
+    <string name="opt_secondary_weight">補助文字の太さ</string>
+    <string name="opt_compact">コンパクト</string>
+    <string name="opt_artist">撮影者</string>
+    <string name="opt_label">ラベル</string>
+    <string name="opt_top_label">上部ラベル</string>
+    <string name="opt_divider">区切り文字</string>
+    <string name="opt_hide_text">テキストを隠す</string>
+    <string name="opt_shadow_size">影のぼかし</string>
+
+    <string name="align_left">左</string>
+    <string name="align_center">中央</string>
+    <string name="align_right">右</string>
+    <string name="style_normal">標準</string>
+    <string name="style_italic">斜体</string>
+
+    <string name="collage_grid">グリッド</string>
+    <string name="collage_rows">行</string>
+    <string name="collage_columns">列</string>
+    <string name="collage_spacing_section">スタイル</string>
+    <string name="collage_gap">間隔</string>
+    <string name="collage_outer_margin">余白</string>
+
+    <string name="dialog_clear_title">すべての写真を消去しますか？</string>
+    <string name="dialog_clear_body">作業中の%1$d枚の写真をすべて取り除きます。</string>
+
+    <string name="preview_failed">プレビューを作成できませんでした。</string>
+    <string name="importing_photos">読み込み中 %1$d / %2$d</string>
+    <string name="export_saving_count">保存中 %1$d / %2$d</string>
+    <string name="export_cancelling">キャンセル中…</string>
+    <string name="export_notification_channel">写真の書き出し</string>
+    <string name="export_notification_title">フレーム写真を保存中</string>
+    <string name="export_preparing">準備中…</string>
+
+    <string name="msg_saved_single">EXIF Frameアルバムに保存しました。</string>
+    <string name="msg_saved_batch">%1$d枚を保存しました。</string>
+    <string name="msg_export_cancelled">保存をキャンセルしました。</string>
+    <string name="msg_export_failed">保存に失敗しました。</string>
+    <string name="msg_import_failed">写真を読み込めませんでした。</string>
+</resources>

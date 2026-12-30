@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixframe</string>
+    <string name="hero_subtitle">相框与 EXIF 工作室</string>
+
+    <string name="action_pick_gallery">选择照片</string>
+    <string name="action_gallery">相册</string>
+    <string name="action_files">文件</string>
+    <string name="action_collage">拼图</string>
+    <string name="action_add_photos">添加照片</string>
+    <string name="action_save">保存</string>
+    <string name="action_save_count">保存 %1$d 张</string>
+    <string name="action_more_save_options">更多保存方式</string>
+    <string name="action_share_current">分享</string>
+    <string name="action_share_all">分享全部</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_clear">清空</string>
+    <string name="action_reset">重置</string>
+    <string name="action_retry">重试</string>
+    <string name="action_back">返回</string>
+    <string name="action_resume_editing">继续编辑 (%1$d 张)</string>
+    <string name="action_close">关闭</string>
+    <string name="action_toggle_backdrop">切换背景</string>
+    <string name="action_remove_photo">移除照片</string>
+
+    <string name="tab_frame">相框</string>
+    <string name="tab_exif">EXIF</string>
+    <string name="tab_export">导出</string>
+    <string name="tab_settings">应用</string>
+
+    <string name="save_current_only">仅保存当前照片</string>
+    <string name="save_all_gallery">全部保存到相册</string>
+    <string name="save_to_folder">保存到文件夹</string>
+    <string name="save_as_zip">保存为 ZIP</string>
+
+    <string name="tool_theme_options">相框选项</string>
+    <string name="tool_exif">相机与 EXIF</string>
+    <string name="tool_export">导出</string>
+    <string name="tool_settings">设置</string>
+
+    <string name="theme_dark_frame">深色相框</string>
+    <string name="theme_no_options">此相框没有可调选项。</string>
+
+    <string name="sheet_exif_title">相机与 EXIF</string>
+    <string name="sheet_export_title">导出</string>
+    <string name="sheet_app_settings_title">设置</string>
+
+    <string name="section_presets">预设</string>
+    <string name="section_camera_info">相机信息</string>
+    <string name="section_exposure">曝光参数</string>
+    <string name="section_date">日期格式</string>
+    <string name="section_format">格式</string>
+    <string name="section_frame_size">比例与尺寸</string>
+    <string name="section_watermark">水印</string>
+    <string name="section_appearance">外观</string>
+    <string name="section_language">语言</string>
+
+    <string name="preset_photo_original">照片原始 EXIF</string>
+    <string name="preset_add">新建预设</string>
+    <string name="preset_add_title">新建相机预设</string>
+    <string name="preset_name">预设名称</string>
+
+    <string name="label_camera_maker">厂商</string>
+    <string name="label_camera_model">型号</string>
+    <string name="label_lens_model">镜头</string>
+    <string name="override_maker">自定义厂商</string>
+    <string name="override_model">自定义型号</string>
+    <string name="override_lens">自定义镜头</string>
+    <string name="focal_35mm">35mm等效</string>
+    <string name="focal_actual">实际焦距</string>
+    <string name="focal_crop">裁切系数</string>
+    <string name="label_crop_factor">裁切系数</string>
+    <string name="label_hide_exposure">隐藏曝光参数</string>
+    <string name="date_none">隐藏</string>
+
+    <string name="label_quality">画质</string>
+    <string name="label_keep_exif">保留原始 EXIF</string>
+    <string name="ratio_original">原图比例</string>
+    <string name="label_crop_to_fill">裁切填充</string>
+    <string name="label_fixed_width">固定长边</string>
+    <string name="label_long_edge">长边像素</string>
+    <string name="label_watermark">添加水印</string>
+    <string name="label_watermark_text">水印文字</string>
+
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="label_dynamic_color">Material You 动态配色</string>
+    <string name="label_haptics">触感反馈</string>
+    <string name="lang_system">跟随系统</string>
+
+    <string name="opt_background_color">背景色</string>
+    <string name="opt_text_color">文字颜色</string>
+    <string name="opt_text_alpha">文字透明度</string>
+    <string name="opt_text_align">对齐方式</string>
+    <string name="opt_padding_inside">叠加在照片上</string>
+    <string name="opt_padding_top">上边距</string>
+    <string name="opt_padding_bottom">下边距</string>
+    <string name="opt_padding_left">左边距</string>
+    <string name="opt_padding_right">右边距</string>
+    <string name="opt_font_style">字体样式</string>
+    <string name="opt_font_weight">字体粗细</string>
+    <string name="opt_font_size">字号</string>
+    <string name="opt_font_family">字体</string>
+    <string name="opt_secondary_weight">副标题字重</string>
+    <string name="opt_compact">紧凑间距</string>
+    <string name="opt_artist">摄影师</string>
+    <string name="opt_label">标签</string>
+    <string name="opt_top_label">顶部标签</string>
+    <string name="opt_divider">分隔符</string>
+    <string name="opt_hide_text">隐藏文字</string>
+    <string name="opt_shadow_size">阴影模糊</string>
+
+    <string name="align_left">左对齐</string>
+    <string name="align_center">居中</string>
+    <string name="align_right">右对齐</string>
+    <string name="style_normal">常规</string>
+    <string name="style_italic">斜体</string>
+
+    <string name="collage_grid">网格</string>
+    <string name="collage_rows">行数</string>
+    <string name="collage_columns">列数</string>
+    <string name="collage_spacing_section">样式</string>
+    <string name="collage_gap">照片间距</string>
+    <string name="collage_outer_margin">外边距</string>
+
+    <string name="dialog_clear_title">清空工作区？</string>
+    <string name="dialog_clear_body">将移除工作区中的全部 %1$d 张照片。</string>
+
+    <string name="preview_failed">无法生成预览。</string>
+    <string name="importing_photos">正在加载 %1$d / %2$d</string>
+    <string name="export_saving_count">正在保存 %1$d / %2$d</string>
+    <string name="export_cancelling">正在取消…</string>
+    <string name="export_notification_channel">照片导出</string>
+    <string name="export_notification_title">正在保存相框照片</string>
+    <string name="export_preparing">准备中…</string>
+
+    <string name="msg_saved_single">已保存到 EXIF Frame 相册。</string>
+    <string name="msg_saved_batch">已保存 %1$d 张照片。</string>
+    <string name="msg_export_cancelled">已取消导出。</string>
+    <string name="msg_export_failed">保存失败。</string>
+    <string name="msg_import_failed">无法打开所选照片。</string>
+</resources>

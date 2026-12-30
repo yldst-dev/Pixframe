@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixframe</string>
+    <string name="hero_subtitle">Photo frame &amp; EXIF studio</string>
+
+    <string name="action_pick_gallery">Open Photos</string>
+    <string name="action_gallery">Gallery</string>
+    <string name="action_files">Files</string>
+    <string name="action_collage">Collage</string>
+    <string name="action_add_photos">Add photos</string>
+    <string name="action_save">Save</string>
+    <string name="action_save_count">Save %1$d</string>
+    <string name="action_more_save_options">More save options</string>
+    <string name="action_share_current">Share photo</string>
+    <string name="action_share_all">Share all</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_back">Back</string>
+    <string name="action_resume_editing">Resume editing (%1$d)</string>
+    <string name="action_close">Close</string>
+    <string name="action_toggle_backdrop">Switch backdrop</string>
+    <string name="action_remove_photo">Remove photo</string>
+
+    <string name="tab_frame">Frame</string>
+    <string name="tab_exif">EXIF</string>
+    <string name="tab_export">Export</string>
+    <string name="tab_settings">App</string>
+
+    <string name="save_current_only">Save current photo</string>
+    <string name="save_all_gallery">Save all to gallery</string>
+    <string name="save_to_folder">Save to folder</string>
+    <string name="save_as_zip">Save as ZIP</string>
+
+    <string name="tool_theme_options">Frame options</string>
+    <string name="tool_exif">Camera &amp; EXIF</string>
+    <string name="tool_export">Export</string>
+    <string name="tool_settings">Settings</string>
+
+    <string name="theme_dark_frame">Dark frame</string>
+    <string name="theme_no_options">No adjustable options for this frame.</string>
+
+    <string name="sheet_exif_title">Camera &amp; EXIF</string>
+    <string name="sheet_export_title">Export</string>
+    <string name="sheet_app_settings_title">Settings</string>
+
+    <string name="section_presets">Presets</string>
+    <string name="section_camera_info">Camera info</string>
+    <string name="section_exposure">Exposure</string>
+    <string name="section_date">Date format</string>
+    <string name="section_format">Format</string>
+    <string name="section_frame_size">Ratio &amp; size</string>
+    <string name="section_watermark">Watermark</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_language">Language</string>
+
+    <string name="preset_photo_original">Photo EXIF</string>
+    <string name="preset_add">New preset</string>
+    <string name="preset_add_title">New camera preset</string>
+    <string name="preset_name">Preset name</string>
+
+    <string name="label_camera_maker">Camera maker</string>
+    <string name="label_camera_model">Camera model</string>
+    <string name="label_lens_model">Lens</string>
+    <string name="override_maker">Replace maker</string>
+    <string name="override_model">Replace model</string>
+    <string name="override_lens">Replace lens</string>
+    <string name="focal_35mm">35mm eq.</string>
+    <string name="focal_actual">Actual</string>
+    <string name="focal_crop">Crop factor</string>
+    <string name="label_crop_factor">Crop factor</string>
+    <string name="label_hide_exposure">Hide exposure values</string>
+    <string name="date_none">Hidden</string>
+
+    <string name="label_quality">Quality</string>
+    <string name="label_keep_exif">Keep original EXIF</string>
+    <string name="ratio_original">Original</string>
+    <string name="label_crop_to_fill">Crop to fill</string>
+    <string name="label_fixed_width">Fixed long edge</string>
+    <string name="label_long_edge">Long edge</string>
+    <string name="label_watermark">Watermark</string>
+    <string name="label_watermark_text">Watermark text</string>
+
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="label_dynamic_color">Material You dynamic color</string>
+    <string name="label_haptics">Haptic feedback</string>
+    <string name="lang_system">System default</string>
+
+    <string name="opt_background_color">Background</string>
+    <string name="opt_text_color">Text color</string>
+    <string name="opt_text_alpha">Text opacity</string>
+    <string name="opt_text_align">Alignment</string>
+    <string name="opt_padding_inside">Overlay on photo</string>
+    <string name="opt_padding_top">Top padding</string>
+    <string name="opt_padding_bottom">Bottom padding</string>
+    <string name="opt_padding_left">Left padding</string>
+    <string name="opt_padding_right">Right padding</string>
+    <string name="opt_font_style">Font style</string>
+    <string name="opt_font_weight">Font weight</string>
+    <string name="opt_font_size">Font size</string>
+    <string name="opt_font_family">Font</string>
+    <string name="opt_secondary_weight">Secondary weight</string>
+    <string name="opt_compact">Compact layout</string>
+    <string name="opt_artist">Artist</string>
+    <string name="opt_label">Label</string>
+    <string name="opt_top_label">Top label</string>
+    <string name="opt_divider">Divider</string>
+    <string name="opt_hide_text">Hide overlay text</string>
+    <string name="opt_shadow_size">Shadow blur</string>
+
+    <string name="align_left">Left</string>
+    <string name="align_center">Center</string>
+    <string name="align_right">Right</string>
+    <string name="style_normal">Regular</string>
+    <string name="style_italic">Italic</string>
+
+    <string name="collage_grid">Grid</string>
+    <string name="collage_rows">Rows</string>
+    <string name="collage_columns">Columns</string>
+    <string name="collage_spacing_section">Style</string>
+    <string name="collage_gap">Gap</string>
+    <string name="collage_outer_margin">Margin</string>
+
+    <string name="dialog_clear_title">Clear workspace?</string>
+    <string name="dialog_clear_body">Remove all %1$d photos from the workspace?</string>
+
+    <string name="preview_failed">Could not render preview.</string>
+    <string name="importing_photos">Loading %1$d / %2$d</string>
+    <string name="export_saving_count">Saving %1$d / %2$d</string>
+    <string name="export_cancelling">Cancelling…</string>
+    <string name="export_notification_channel">Photo Export</string>
+    <string name="export_notification_title">Saving framed photos</string>
+    <string name="export_preparing">Preparing…</string>
+
+    <string name="msg_saved_single">Saved to EXIF Frame album.</string>
+    <string name="msg_saved_batch">Saved %1$d photos.</string>
+    <string name="msg_export_cancelled">Export cancelled.</string>
+    <string name="msg_export_failed">Could not save photo.</string>
+    <string name="msg_import_failed">Could not open selected photos.</string>
+</resources>

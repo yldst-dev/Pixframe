@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pixframe</string>
+    <string name="hero_subtitle">사진 프레임 &amp; EXIF 스튜디오</string>
+
+    <string name="action_pick_gallery">사진 불러오기</string>
+    <string name="action_gallery">갤러리</string>
+    <string name="action_files">파일</string>
+    <string name="action_collage">콜라주</string>
+    <string name="action_add_photos">사진 추가</string>
+    <string name="action_save">저장</string>
+    <string name="action_save_count">%1$d장 저장</string>
+    <string name="action_more_save_options">저장 옵션 더보기</string>
+    <string name="action_share_current">공유</string>
+    <string name="action_share_all">전체 공유</string>
+    <string name="action_cancel">취소</string>
+    <string name="action_clear">비우기</string>
+    <string name="action_reset">초기화</string>
+    <string name="action_retry">다시 시도</string>
+    <string name="action_back">뒤로</string>
+    <string name="action_resume_editing">편집 이어하기 (%1$d장)</string>
+    <string name="action_close">닫기</string>
+    <string name="action_toggle_backdrop">배경 전환</string>
+    <string name="action_remove_photo">사진 제거</string>
+
+    <string name="tab_frame">프레임</string>
+    <string name="tab_exif">EXIF</string>
+    <string name="tab_export">출력</string>
+    <string name="tab_settings">앱</string>
+
+    <string name="save_current_only">현재 사진만 저장</string>
+    <string name="save_all_gallery">전체 갤러리 저장</string>
+    <string name="save_to_folder">폴더에 저장</string>
+    <string name="save_as_zip">ZIP으로 저장</string>
+
+    <string name="tool_theme_options">프레임 옵션</string>
+    <string name="tool_exif">카메라 · EXIF</string>
+    <string name="tool_export">내보내기</string>
+    <string name="tool_settings">설정</string>
+
+    <string name="theme_dark_frame">다크 프레임</string>
+    <string name="theme_no_options">이 프레임에는 별도 옵션이 없습니다.</string>
+
+    <string name="sheet_exif_title">카메라 · EXIF</string>
+    <string name="sheet_export_title">내보내기</string>
+    <string name="sheet_app_settings_title">앱 설정</string>
+
+    <string name="section_presets">프리셋</string>
+    <string name="section_camera_info">카메라 정보</string>
+    <string name="section_exposure">노출 정보</string>
+    <string name="section_date">날짜 표기</string>
+    <string name="section_format">포맷</string>
+    <string name="section_frame_size">비율 · 크기</string>
+    <string name="section_watermark">워터마크</string>
+    <string name="section_appearance">화면</string>
+    <string name="section_language">언어</string>
+
+    <string name="preset_photo_original">원본 EXIF</string>
+    <string name="preset_add">프리셋 추가</string>
+    <string name="preset_add_title">새 카메라 프리셋</string>
+    <string name="preset_name">프리셋 이름</string>
+
+    <string name="label_camera_maker">제조사</string>
+    <string name="label_camera_model">카메라 모델</string>
+    <string name="label_lens_model">렌즈</string>
+    <string name="override_maker">제조사 직접 입력</string>
+    <string name="override_model">모델 직접 입력</string>
+    <string name="override_lens">렌즈 직접 입력</string>
+    <string name="focal_35mm">35mm 환산</string>
+    <string name="focal_actual">실제 화각</string>
+    <string name="focal_crop">크롭 배율</string>
+    <string name="label_crop_factor">크롭 팩터</string>
+    <string name="label_hide_exposure">노출 정보 숨기기</string>
+    <string name="date_none">숨김</string>
+
+    <string name="label_quality">품질</string>
+    <string name="label_keep_exif">원본 EXIF 유지</string>
+    <string name="ratio_original">원본 비율</string>
+    <string name="label_crop_to_fill">프레임에 꽉 채우기</string>
+    <string name="label_fixed_width">긴 변 크기 고정</string>
+    <string name="label_long_edge">긴 변 길이</string>
+    <string name="label_watermark">워터마크 표시</string>
+    <string name="label_watermark_text">워터마크 문구</string>
+
+    <string name="theme_system">시스템</string>
+    <string name="theme_light">라이트</string>
+    <string name="theme_dark">다크</string>
+    <string name="label_dynamic_color">Material You 동적 컬러</string>
+    <string name="label_haptics">고급 진동 피드백</string>
+    <string name="lang_system">시스템 기본</string>
+
+    <string name="opt_background_color">배경 색</string>
+    <string name="opt_text_color">글자 색</string>
+    <string name="opt_text_alpha">글자 투명도</string>
+    <string name="opt_text_align">정렬</string>
+    <string name="opt_padding_inside">사진 위에 겹치기</string>
+    <string name="opt_padding_top">위쪽 여백</string>
+    <string name="opt_padding_bottom">아래쪽 여백</string>
+    <string name="opt_padding_left">왼쪽 여백</string>
+    <string name="opt_padding_right">오른쪽 여백</string>
+    <string name="opt_font_style">글꼴 스타일</string>
+    <string name="opt_font_weight">글꼴 굵기</string>
+    <string name="opt_font_size">글꼴 크기</string>
+    <string name="opt_font_family">글꼴</string>
+    <string name="opt_secondary_weight">보조 글꼴 굵기</string>
+    <string name="opt_compact">간격 좁게</string>
+    <string name="opt_artist">작가명</string>
+    <string name="opt_label">라벨</string>
+    <string name="opt_top_label">상단 라벨</string>
+    <string name="opt_divider">구분 기호</string>
+    <string name="opt_hide_text">문구 숨기기</string>
+    <string name="opt_shadow_size">그림자 번짐</string>
+
+    <string name="align_left">왼쪽</string>
+    <string name="align_center">가운데</string>
+    <string name="align_right">오른쪽</string>
+    <string name="style_normal">보통</string>
+    <string name="style_italic">기울임</string>
+
+    <string name="collage_grid">그리드</string>
+    <string name="collage_rows">행</string>
+    <string name="collage_columns">열</string>
+    <string name="collage_spacing_section">스타일</string>
+    <string name="collage_gap">사진 간격</string>
+    <string name="collage_outer_margin">바깥 여백</string>
+
+    <string name="dialog_clear_title">사진을 모두 비울까요?</string>
+    <string name="dialog_clear_body">작업 공간의 사진 %1$d장을 모두 제거합니다.</string>
+
+    <string name="preview_failed">미리보기를 불러오지 못했습니다.</string>
+    <string name="importing_photos">불러오는 중 %1$d / %2$d</string>
+    <string name="export_saving_count">저장 중 %1$d / %2$d</string>
+    <string name="export_cancelling">취소하는 중…</string>
+    <string name="export_notification_channel">사진 내보내기</string>
+    <string name="export_notification_title">프레임 사진 저장 중</string>
+    <string name="export_preparing">준비 중…</string>
+
+    <string name="msg_saved_single">EXIF Frame 앨범에 저장했습니다.</string>
+    <string name="msg_saved_batch">%1$d장을 저장했습니다.</string>
+    <string name="msg_export_cancelled">저장을 취소했습니다.</string>
+    <string name="msg_export_failed">사진을 저장하지 못했습니다.</string>
+    <string name="msg_import_failed">사진을 불러오지 못했습니다.</string>
+</resources>

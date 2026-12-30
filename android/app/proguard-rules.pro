@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
+-keep class com.yldst.pixframe.domain.** { *; }
+-keep class kotlinx.serialization.** { *; }
+-dontwarn kotlin.reflect.**

@@ -15,31 +15,33 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
       - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9
         with:
           distribution: temurin
           java-version: 21
-      - run: npm ci
-        working-directory: mobile
-      - run: npm run build:native
-        working-directory: mobile
+      - name: Ensure Android SDK 37 and licenses
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            { yes || true; } | "$SDKMANAGER" --licenses >/dev/null || true
+            "$SDKMANAGER" --install "platforms;android-37.0" "build-tools;37.0.0"
+          fi
       - env:
           PIXFRAME_ANDROID_KEYSTORE_BASE64: ${{ secrets.PIXFRAME_ANDROID_KEYSTORE_BASE64 }}
         run: printf '%s' "$PIXFRAME_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pixframe-upload.jks"
-      - run: ./gradlew assembleRelease -PPIXFRAME_VERSION_NAME="${GITHUB_REF_NAME#v}" -PPIXFRAME_VERSION_CODE="$GITHUB_RUN_NUMBER"
-        working-directory: mobile/android
+      - run: ./gradlew testDebugUnitTest assembleRelease -PPIXFRAME_VERSION_NAME="${GITHUB_REF_NAME#v}" -PPIXFRAME_VERSION_CODE="$GITHUB_RUN_NUMBER"
+        working-directory: android
         env:
           ORG_GRADLE_PROJECT_PIXFRAME_UPLOAD_STORE_FILE: ${{ runner.temp }}/pixframe-upload.jks
           ORG_GRADLE_PROJECT_PIXFRAME_UPLOAD_STORE_PASSWORD: ${{ secrets.PIXFRAME_ANDROID_STORE_PASSWORD }}
           ORG_GRADLE_PROJECT_PIXFRAME_UPLOAD_KEY_ALIAS: ${{ secrets.PIXFRAME_ANDROID_KEY_ALIAS }}
           ORG_GRADLE_PROJECT_PIXFRAME_UPLOAD_KEY_PASSWORD: ${{ secrets.PIXFRAME_ANDROID_KEY_PASSWORD }}
       - run: |
-          cp mobile/android/app/build/outputs/apk/release/app-release.apk Pixframe-android.apk
+          cp android/app/build/outputs/apk/release/app-release.apk Pixframe-android.apk
+          if unzip -l Pixframe-android.apk | grep -q "assets/capacitor.config.json"; then
+            echo "Error: Capacitor APK detected instead of Kotlin native APK" >&2
+            exit 1
+          fi
           sha256sum Pixframe-android.apk > Pixframe-android.apk.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
