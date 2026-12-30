@@ -140,4 +140,26 @@
     <string name="msg_export_cancelled">Export cancelled.</string>
     <string name="msg_export_failed">Could not save photo.</string>
     <string name="msg_import_failed">Could not open selected photos.</string>
+
+    <string name="section_updates">Updates</string>
+    <string name="label_auto_check_updates">Check for updates automatically</string>
+    <string name="action_check_updates">Check now</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You are on the latest version (v%1$s).</string>
+    <string name="update_check_failed">Could not check for updates.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_default_notes">Includes the latest improvements and stability fixes.</string>
+    <string name="action_update_now">Update now</string>
+    <string name="action_skip_version">Skip version</string>
+    <string name="action_later">Later</string>
+    <string name="action_open_release_page">Open in browser</string>
+    <string name="action_allow_install">Allow in settings</string>
+    <string name="action_install_now">Install now</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_verifying">Verifying file integrity…</string>
+    <string name="update_permission_message">Allow Pixframe to install unknown apps in system settings to continue installing the update.</string>
+    <string name="update_ready_message">Download verified. Tap Install now to start updating Pixframe.</string>
+    <string name="update_error_download">Failed to download the update package.</string>
+    <string name="update_error_integrity">SHA-256 verification failed. The download was discarded for safety.</string>
+    <string name="update_error_install">Could not open the Android package installer.</string>
 </resources>

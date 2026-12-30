@@ -1,11 +1,18 @@
-import type { RawApkReleaseRecord } from '../domain/entities';
-import type { ApkReleaseGatewayPort } from '../domain/ports';
-import { PIXFRAME_APK_DOWNLOAD_URL, PIXFRAME_RELEASES_URL } from './static-landing-repository';
+import type { RawReleaseRecord } from '../domain/entities';
+import type { ReleaseGatewayPort } from '../domain/ports';
+import {
+  PIXFRAME_ALTSTORE_SOURCE_URL,
+  PIXFRAME_APK_DOWNLOAD_URL,
+  PIXFRAME_IPA_DOWNLOAD_URL,
+  PIXFRAME_RELEASES_URL,
+} from './static-landing-repository';
 
 const GITHUB_LATEST_RELEASE_API = 'https://api.github.com/repos/yldst-dev/Pixframe/releases/latest';
 const APK_ASSET_NAME = 'Pixframe-android.apk';
 const APK_CHECKSUM_ASSET_NAME = 'Pixframe-android.apk.sha256';
-const CACHE_STORAGE_KEY = 'pixframe.latestApkRelease.v1';
+const IPA_ASSET_NAME = 'Pixframe-altstore.ipa';
+const ALTSTORE_ASSET_NAME = 'altstore-source.json';
+const CACHE_STORAGE_KEY = 'pixframe.latestRelease.v2';
 const CACHE_TTL_MS = 60 * 1000;
 const BODY_SHA256_PATTERN = /APK\s+SHA-256:\s*`?([0-9a-f]{64})`?/i;
 
@@ -24,7 +31,7 @@ interface GitHubReleasePayload {
 
 interface CachedReleaseEntry {
   readonly cachedAt: number;
-  readonly record: RawApkReleaseRecord;
+  readonly record: RawReleaseRecord;
 }
 
 const TRUSTED_RELEASE_PREFIX = 'https://github.com/yldst-dev/Pixframe/';
@@ -33,19 +40,19 @@ let memoryCache: CachedReleaseEntry | null = null;
 
 const isTrustedReleaseUrl = (value: unknown): value is string => typeof value === 'string' && value.startsWith(TRUSTED_RELEASE_PREFIX);
 
-const isValidCachedRecord = (value: unknown): value is RawApkReleaseRecord => {
+const isValidCachedRecord = (value: unknown): value is RawReleaseRecord => {
   if (!value || typeof value !== 'object') return false;
-  const candidate = value as Partial<RawApkReleaseRecord>;
+  const candidate = value as Partial<RawReleaseRecord>;
   return (
     typeof candidate.tag === 'string' &&
     candidate.tag.trim().length > 0 &&
-    typeof candidate.fileName === 'string' &&
-    isTrustedReleaseUrl(candidate.downloadUrl) &&
+    typeof candidate.apkFileName === 'string' &&
+    isTrustedReleaseUrl(candidate.apkDownloadUrl) &&
     isTrustedReleaseUrl(candidate.releaseUrl)
   );
 };
 
-const readCachedRecord = (): RawApkReleaseRecord | null => {
+const readCachedRecord = (): RawReleaseRecord | null => {
   const now = Date.now();
   if (memoryCache && now - memoryCache.cachedAt < CACHE_TTL_MS) {
     return memoryCache.record;
@@ -67,7 +74,7 @@ const readCachedRecord = (): RawApkReleaseRecord | null => {
   return null;
 };
 
-const writeCachedRecord = (record: RawApkReleaseRecord): void => {
+const writeCachedRecord = (record: RawReleaseRecord): void => {
   const entry: CachedReleaseEntry = { cachedAt: Date.now(), record };
   memoryCache = entry;
 
@@ -80,31 +87,37 @@ const writeCachedRecord = (record: RawApkReleaseRecord): void => {
   }
 };
 
-const parseGitHubReleasePayload = (payload: GitHubReleasePayload): RawApkReleaseRecord | null => {
+const parseGitHubReleasePayload = (payload: GitHubReleasePayload): RawReleaseRecord | null => {
   const tag = typeof payload.tag_name === 'string' ? payload.tag_name.trim() : '';
   const assets = Array.isArray(payload.assets) ? (payload.assets as GitHubReleaseAsset[]) : [];
   const apkAsset = assets.find((asset) => asset.name === APK_ASSET_NAME);
-  if (!tag || !apkAsset) {
+  const ipaAsset = assets.find((asset) => asset.name === IPA_ASSET_NAME);
+  if (!tag || (!apkAsset && !ipaAsset)) {
     return null;
   }
 
   const checksumAsset = assets.find((asset) => asset.name === APK_CHECKSUM_ASSET_NAME);
+  const altStoreAsset = assets.find((asset) => asset.name === ALTSTORE_ASSET_NAME);
   const bodyText = typeof payload.body === 'string' ? payload.body : '';
   const bodyMatch = BODY_SHA256_PATTERN.exec(bodyText);
 
   return {
     tag,
-    fileName: APK_ASSET_NAME,
-    assetDigest: typeof apkAsset.digest === 'string' ? apkAsset.digest : undefined,
-    bodySha256: bodyMatch?.[1],
-    downloadUrl: isTrustedReleaseUrl(apkAsset.browser_download_url) ? apkAsset.browser_download_url : PIXFRAME_APK_DOWNLOAD_URL,
-    checksumFileUrl: isTrustedReleaseUrl(checksumAsset?.browser_download_url) ? checksumAsset.browser_download_url : undefined,
     releaseUrl: isTrustedReleaseUrl(payload.html_url) ? payload.html_url : PIXFRAME_RELEASES_URL,
+    apkFileName: APK_ASSET_NAME,
+    apkDownloadUrl: isTrustedReleaseUrl(apkAsset?.browser_download_url) ? apkAsset.browser_download_url : PIXFRAME_APK_DOWNLOAD_URL,
+    apkAssetDigest: typeof apkAsset?.digest === 'string' ? apkAsset.digest : undefined,
+    apkBodySha256: bodyMatch?.[1],
+    apkChecksumFileUrl: isTrustedReleaseUrl(checksumAsset?.browser_download_url) ? checksumAsset.browser_download_url : undefined,
+    ipaFileName: IPA_ASSET_NAME,
+    ipaDownloadUrl: isTrustedReleaseUrl(ipaAsset?.browser_download_url) ? ipaAsset.browser_download_url : PIXFRAME_IPA_DOWNLOAD_URL,
+    ipaAssetDigest: typeof ipaAsset?.digest === 'string' ? ipaAsset.digest : undefined,
+    altStoreSourceUrl: isTrustedReleaseUrl(altStoreAsset?.browser_download_url) ? altStoreAsset.browser_download_url : PIXFRAME_ALTSTORE_SOURCE_URL,
   };
 };
 
-export class GitHubApkReleaseGateway implements ApkReleaseGatewayPort {
-  async fetchLatestApkRelease(signal?: AbortSignal): Promise<RawApkReleaseRecord | null> {
+export class GitHubReleaseGateway implements ReleaseGatewayPort {
+  async fetchLatestRelease(signal?: AbortSignal): Promise<RawReleaseRecord | null> {
     const cached = readCachedRecord();
     if (cached) {
       return cached;
@@ -127,4 +140,4 @@ export class GitHubApkReleaseGateway implements ApkReleaseGatewayPort {
   }
 }
 
-export const defaultApkReleaseGateway: ApkReleaseGatewayPort = new GitHubApkReleaseGateway();
+export const defaultReleaseGateway: ReleaseGatewayPort = new GitHubReleaseGateway();

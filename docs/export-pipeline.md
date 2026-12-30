@@ -6,12 +6,11 @@
 - Process files sequentially
 - Release canvas and object URLs immediately after use
 - Keep the WebAssembly boundary limited to PNG encoding
-- Keep platform-specific save logic outside the export core
+- Keep browser save logic isolated from the export core
 
 ## Module Layout
 
 - `web/src/core/export/*`
-- `mobile/src/core/export/*`
 
 ### Core
 
@@ -27,13 +26,13 @@
 - `zip.ts`
   - Accepts binary blobs and creates ZIP output
 - `blob.ts`
-  - Converts between `Blob`, object URL, and native-only data URL boundaries
+  - Converts between `Blob` and object URLs
 
-### Platform Adapters
+### Browser Adapters
 
 - `core/file-system/download.ts`
   - Accepts `Blob | string`
-  - Converts to data URL only for native gallery save paths
+  - Saves via `file-saver` with normalized timestamps
 - `core/file-system/compress.ts`
   - Accepts `Blob | string`
   - Normalizes inputs to `Blob` and writes ZIP output as `Blob`
@@ -67,8 +66,7 @@
   - `filename`
   - `Blob | string`
 - Behavior
-  - Web: save with `file-saver`
-  - Native: convert `Blob` to data URL only at save time
+  - Browser: save with `file-saver`
 
 ## Processing Rules
 
@@ -83,10 +81,9 @@
 
 - Type contract check
   - `npx tsc -p web/tsconfig.json --noEmit`
-  - `npx tsc -p mobile/tsconfig.json --noEmit`
 - Lint
-  - `npm run lint` in both apps
+  - `cd web && npm run lint`
 - Build
-  - `npm run build` in both apps
+  - `cd web && npm run build`
 - Security
-  - `npm audit --omit=dev` in both apps
+  - `cd web && npm audit --omit=dev`

@@ -1,53 +1,43 @@
-import type { LandingAction, ShowcaseScene } from '../domain/entities';
+import type { ShowcaseScene } from '../domain/entities';
 import type { LandingRepositoryPort } from '../domain/ports';
 
 export const PIXFRAME_APP_ROUTE = '/app';
 export const PIXFRAME_REPOSITORY_URL = 'https://github.com/yldst-dev/Pixframe';
 export const PIXFRAME_RELEASES_URL = `${PIXFRAME_REPOSITORY_URL}/releases`;
 export const PIXFRAME_APK_DOWNLOAD_URL = `${PIXFRAME_RELEASES_URL}/latest/download/Pixframe-android.apk`;
-
-const LANDING_ACTIONS: readonly LandingAction[] = [
-  {
-    id: 'open-app',
-    href: PIXFRAME_APP_ROUTE,
-    kind: 'internal',
-    emphasis: 'primary',
-    labelKey: 'landing.open-app',
-    fallbackLabel: 'Open PixFrame',
-  },
-  {
-    id: 'download-apk',
-    href: PIXFRAME_APK_DOWNLOAD_URL,
-    kind: 'download',
-    emphasis: 'secondary',
-    labelKey: 'landing.download-apk',
-    fallbackLabel: 'Download App (APK)',
-    downloadFileName: 'Pixframe-android.apk',
-  },
-];
+export const PIXFRAME_IPA_DOWNLOAD_URL = `${PIXFRAME_RELEASES_URL}/latest/download/Pixframe-altstore.ipa`;
+export const PIXFRAME_ALTSTORE_SOURCE_URL = `${PIXFRAME_RELEASES_URL}/latest/download/altstore-source.json`;
 
 const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
   {
-    id: 'light-frame',
-    imageSrc: '/images/landing/light-frame.jpg',
-    labelKey: 'landing.scene-light',
-    fallbackLabel: 'White frame',
-    altKey: 'landing.scene-light-alt',
-    fallbackAlt: 'White gallery photo frame with brushed aluminum rangefinder camera',
+    id: 'ios',
+    imageSrc: '/images/landing/showcase-ios.png',
+    labelKey: 'landing.scene-ios',
+    fallbackLabel: 'iOS App',
+    altKey: 'landing.scene-ios-alt',
+    fallbackAlt: 'PixFrame iOS Liquid Glass app screens showing dark home, Sony EXIF Strap frame, and dark frame toggle',
   },
   {
-    id: 'dark-frame',
-    imageSrc: '/images/landing/dark-frame.jpg',
-    labelKey: 'landing.scene-dark',
-    fallbackLabel: 'Dark frame',
-    altKey: 'landing.scene-dark-alt',
-    fallbackAlt: 'Matte black gallery photo frame with anodized prime lens',
+    id: 'android',
+    imageSrc: '/images/landing/showcase-android.png',
+    labelKey: 'landing.scene-android',
+    fallbackLabel: 'Android App',
+    altKey: 'landing.scene-android-alt',
+    fallbackAlt: 'PixFrame native Android app screens showing home, foldable two-pane editor, and update modal',
+  },
+  {
+    id: 'web',
+    imageSrc: '/images/landing/showcase-web.png',
+    labelKey: 'landing.scene-web',
+    fallbackLabel: 'Web Studio',
+    altKey: 'landing.scene-web-alt',
+    fallbackAlt: 'PixFrame desktop web workspace showing Fujifilm EXIF Strap frame editor',
   },
 ];
 
 export class StaticLandingRepository implements LandingRepositoryPort {
-  getActions(): readonly LandingAction[] {
-    return LANDING_ACTIONS;
+  getAppRoute(): string {
+    return PIXFRAME_APP_ROUTE;
   }
 
   getScenes(): readonly ShowcaseScene[] {
@@ -60,6 +50,18 @@ export class StaticLandingRepository implements LandingRepositoryPort {
 
   getReleasesUrl(): string {
     return PIXFRAME_RELEASES_URL;
+  }
+
+  getDefaultApkUrl(): string {
+    return PIXFRAME_APK_DOWNLOAD_URL;
+  }
+
+  getDefaultIpaUrl(): string {
+    return PIXFRAME_IPA_DOWNLOAD_URL;
+  }
+
+  getAltStoreSourceUrl(): string {
+    return PIXFRAME_ALTSTORE_SOURCE_URL;
   }
 }
 

@@ -4,11 +4,22 @@ import { supportLanguages } from '../../../locales';
 import { useSettingsStore } from '../../../stores/settings-store';
 import { useUIStore } from '../../../stores/ui-store';
 import type { SupportedLanguage } from '../../../types';
+import {
+  detectBrowserClientPlatform,
+  resolveDefaultDownloadPlatform,
+  resolveDefaultShowcaseScene,
+} from '../application/detect-client-platform';
 import { resolveLandingContent } from '../application/get-landing-content';
-import { loadLatestApkChecksum } from '../application/get-latest-apk-checksum';
-import type { ApkChecksumState, LandingLanguageOption, ShowcaseSceneId } from '../domain/entities';
-import type { ApkReleaseGatewayPort, LandingRepositoryPort } from '../domain/ports';
-import { defaultApkReleaseGateway } from '../infrastructure/github-apk-checksum-gateway';
+import { loadLatestReleaseArtifacts } from '../application/get-latest-apk-checksum';
+import type {
+  LandingLanguageOption,
+  MobileDownloadPlatform,
+  PlatformDownloadOption,
+  ReleaseDownloadState,
+  ShowcaseSceneId,
+} from '../domain/entities';
+import type { LandingRepositoryPort, ReleaseGatewayPort } from '../domain/ports';
+import { defaultReleaseGateway } from '../infrastructure/github-apk-checksum-gateway';
 import { defaultLandingRepository } from '../infrastructure/static-landing-repository';
 
 const LANGUAGE_OPTIONS: readonly LandingLanguageOption[] = [
@@ -22,14 +33,19 @@ const isSupportedLanguage = (value: string): value is SupportedLanguage => suppo
 
 export const useLandingController = (
   repository: LandingRepositoryPort = defaultLandingRepository,
-  apkGateway: ApkReleaseGatewayPort = defaultApkReleaseGateway
+  releaseGateway: ReleaseGatewayPort = defaultReleaseGateway
 ) => {
   const { i18n } = useTranslation();
   const darkMode = useUIStore((state) => state.darkMode);
   const setDarkMode = useUIStore((state) => state.setDarkMode);
   const setLanguage = useSettingsStore((state) => state.setLanguage);
-  const [selectedSceneId, setSelectedSceneId] = useState<ShowcaseSceneId>(() => (darkMode ? 'dark-frame' : 'light-frame'));
-  const [apkChecksumState, setApkChecksumState] = useState<ApkChecksumState>({ status: 'loading' });
+
+  const clientPlatform = useMemo(() => detectBrowserClientPlatform(), []);
+  const [selectedDownloadPlatform, setSelectedDownloadPlatform] = useState<MobileDownloadPlatform>(() =>
+    resolveDefaultDownloadPlatform(clientPlatform)
+  );
+  const [selectedSceneId, setSelectedSceneId] = useState<ShowcaseSceneId>(() => resolveDefaultShowcaseScene(clientPlatform));
+  const [releaseState, setReleaseState] = useState<ReleaseDownloadState>({ status: 'loading' });
 
   const content = useMemo(() => resolveLandingContent(repository, selectedSceneId), [repository, selectedSceneId]);
 
@@ -37,32 +53,53 @@ export const useLandingController = (
     const controller = new AbortController();
     let isActive = true;
 
-    void loadLatestApkChecksum(apkGateway, controller.signal)
-      .then((checksum) => {
+    void loadLatestReleaseArtifacts(releaseGateway, content.defaultIpaUrl, content.altStoreSourceUrl, controller.signal)
+      .then((release) => {
         if (!isActive) return;
-        if (checksum) {
-          setApkChecksumState({ status: 'ready', checksum });
+        if (release) {
+          setReleaseState({ status: 'ready', release });
         } else {
-          setApkChecksumState({ status: 'unavailable', fallbackUrl: content.releasesUrl });
+          setReleaseState({ status: 'unavailable', fallbackUrl: content.releasesUrl });
         }
       })
       .catch(() => {
         if (!isActive || controller.signal.aborted) return;
-        setApkChecksumState({ status: 'unavailable', fallbackUrl: content.releasesUrl });
+        setReleaseState({ status: 'unavailable', fallbackUrl: content.releasesUrl });
       });
 
     return () => {
       isActive = false;
       controller.abort();
     };
-  }, [apkGateway, content.releasesUrl]);
+  }, [releaseGateway, content.defaultIpaUrl, content.altStoreSourceUrl, content.releasesUrl]);
 
-  const actions = useMemo(() => {
-    if (apkChecksumState.status !== 'ready') {
-      return content.actions;
-    }
-    return content.actions.map((action) => (action.id === 'download-apk' ? { ...action, href: apkChecksumState.checksum.downloadUrl } : action));
-  }, [apkChecksumState, content.actions]);
+  const downloadOptions = useMemo<readonly PlatformDownloadOption[]>(() => {
+    const apkHref = releaseState.status === 'ready' ? releaseState.release.android.downloadUrl : content.defaultApkUrl;
+    const ipaHref = releaseState.status === 'ready' ? releaseState.release.ios.downloadUrl : content.defaultIpaUrl;
+
+    const androidOption: PlatformDownloadOption = {
+      platform: 'android',
+      href: apkHref,
+      fileName: 'Pixframe-android.apk',
+      labelKey: 'landing.download-apk',
+      fallbackLabel: 'Download Android (APK)',
+    };
+    const iosOption: PlatformDownloadOption = {
+      platform: 'ios',
+      href: ipaHref,
+      fileName: 'Pixframe-altstore.ipa',
+      labelKey: 'landing.download-ipa',
+      fallbackLabel: 'Download iOS (IPA)',
+    };
+
+    return selectedDownloadPlatform === 'ios' ? [iosOption, androidOption] : [androidOption, iosOption];
+  }, [releaseState, content.defaultApkUrl, content.defaultIpaUrl, selectedDownloadPlatform]);
+
+  const activeDownload = downloadOptions[0];
+  const altStoreSourceUrl =
+    releaseState.status === 'ready' && releaseState.release.ios.altStoreSourceUrl
+      ? releaseState.release.ios.altStoreSourceUrl
+      : content.altStoreSourceUrl;
 
   const currentLanguage = i18n.resolvedLanguage ?? 'ko';
 
@@ -70,10 +107,13 @@ export const useLandingController = (
     setSelectedSceneId(sceneId);
   }, []);
 
+  const selectDownloadPlatform = useCallback((platform: MobileDownloadPlatform) => {
+    setSelectedDownloadPlatform(platform);
+    setSelectedSceneId(platform);
+  }, []);
+
   const toggleDarkMode = useCallback(() => {
-    const nextDarkMode = !darkMode;
-    setDarkMode(nextDarkMode);
-    setSelectedSceneId(nextDarkMode ? 'dark-frame' : 'light-frame');
+    setDarkMode(!darkMode);
   }, [darkMode, setDarkMode]);
 
   const selectLanguage = useCallback(
@@ -86,11 +126,16 @@ export const useLandingController = (
   );
 
   return {
-    actions,
+    appRoute: content.appRoute,
+    activeDownload,
+    downloadOptions,
+    selectedDownloadPlatform,
+    selectDownloadPlatform,
+    altStoreSourceUrl,
     scenes: content.scenes,
     activeScene: content.activeScene,
     repositoryUrl: content.repositoryUrl,
-    apkChecksumState,
+    releaseState,
     selectScene,
     darkMode,
     toggleDarkMode,

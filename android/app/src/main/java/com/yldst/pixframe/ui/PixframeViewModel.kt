@@ -7,9 +7,15 @@ import android.util.LruCache
 import androidx.core.net.toUri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.yldst.pixframe.BuildConfig
 import com.yldst.pixframe.PixframeApplication
 import com.yldst.pixframe.R
 import com.yldst.pixframe.data.export.BatchExportService
+import com.yldst.pixframe.data.update.AppUpdateManager
+import com.yldst.pixframe.data.update.UpdateCheckFeedback
+import com.yldst.pixframe.data.update.UpdateFailureReason
+import com.yldst.pixframe.data.update.UpdateInfo
+import com.yldst.pixframe.data.update.UpdateUiState
 import com.yldst.pixframe.domain.AppSettings
 import com.yldst.pixframe.domain.CollageSettings
 import com.yldst.pixframe.domain.ExportProgress
@@ -33,17 +39,27 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
 sealed interface UiEvent {
-    data class Message(val resId: Int, val arg1: Int? = null, val isError: Boolean = false) : UiEvent
+    data class Message(
+        val resId: Int,
+        val arg1: Int? = null,
+        val argText: String? = null,
+        val isError: Boolean = false,
+    ) : UiEvent
+
     data class ShareImages(val uris: List<Uri>, val mimeType: String) : UiEvent
+    data class RequestInstallApk(val apkPath: String) : UiEvent
+    data class OpenExternalUrl(val url: String) : UiEvent
     data object HapticConfirm : UiEvent
     data object HapticError : UiEvent
 }
@@ -54,6 +70,7 @@ class PixframeViewModel(application: Application) : AndroidViewModel(application
     private val media = app.mediaManager
     private val fonts = app.fontRegistry
     private val logos = app.makerLogoRegistry
+    private val updater = app.updateManager
 
     private val sourcePreviewCache = LruCache<String, Bitmap>(6)
     private val renderedPreviewCache = LruCache<String, Bitmap>(12)
@@ -100,23 +117,180 @@ class PixframeViewModel(application: Application) : AndroidViewModel(application
     private val _isRenderingCollage = MutableStateFlow(false)
     val isRenderingCollage: StateFlow<Boolean> = _isRenderingCollage.asStateFlow()
 
+    private val _updateState = MutableStateFlow<UpdateUiState>(UpdateUiState.Hidden)
+    val updateState: StateFlow<UpdateUiState> = _updateState.asStateFlow()
+
+    private val _isCheckingUpdate = MutableStateFlow(false)
+    val isCheckingUpdate: StateFlow<Boolean> = _isCheckingUpdate.asStateFlow()
+
+    private val _updateCheckFeedback = MutableStateFlow<UpdateCheckFeedback?>(null)
+    val updateCheckFeedback: StateFlow<UpdateCheckFeedback?> = _updateCheckFeedback.asStateFlow()
+
     private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16)
     val events: SharedFlow<UiEvent> = _events.asSharedFlow()
 
     private var exportJob: Job? = null
+    private var updateDownloadJob: Job? = null
     private var lastRenderedPhotoId: String? = null
     private var lastSettingsSig: String? = null
     private val previewRetryTrigger = MutableStateFlow(0)
 
     init {
         viewModelScope.launch {
-            settingsRepo.migrateFromCapacitorIfNeeded()
-        }
-        viewModelScope.launch {
             settings.collect { app.haptics.enabled = it.enableHaptics }
         }
         observePreview()
         observeCollagePreview()
+        scheduleAutoUpdateCheck()
+    }
+
+    private fun scheduleAutoUpdateCheck() {
+        viewModelScope.launch {
+            delay(AUTO_CHECK_DELAY_MS)
+            val cfg = settingsRepo.settings.first()
+            if (!cfg.autoCheckUpdates) return@launch
+            val lastChecked = settingsRepo.getLastUpdateCheckAt()
+            val now = System.currentTimeMillis()
+            if (now - lastChecked < AUTO_CHECK_INTERVAL_MS) return@launch
+            checkForUpdates(manual = false)
+        }
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        if (_isCheckingUpdate.value) return
+        viewModelScope.launch {
+            _isCheckingUpdate.value = true
+            if (manual) _updateCheckFeedback.value = null
+            try {
+                when (val result = updater.checkLatestRelease(BuildConfig.VERSION_NAME)) {
+                    is AppUpdateManager.CheckResult.UpdateAvailable -> {
+                        settingsRepo.setLastUpdateCheckAt(System.currentTimeMillis())
+                        val dismissed = settingsRepo.getDismissedUpdateTag()
+                        if (!manual && dismissed == result.info.tagName) return@launch
+                        _updateCheckFeedback.value = null
+                        _updateState.value = UpdateUiState.Available(result.info)
+                        _events.tryEmit(UiEvent.HapticConfirm)
+                    }
+
+                    AppUpdateManager.CheckResult.UpToDate -> {
+                        settingsRepo.setLastUpdateCheckAt(System.currentTimeMillis())
+                        if (manual) {
+                            _updateCheckFeedback.value = UpdateCheckFeedback.UP_TO_DATE
+                            _events.tryEmit(UiEvent.HapticConfirm)
+                        }
+                    }
+
+                    AppUpdateManager.CheckResult.Failed -> {
+                        if (manual) {
+                            _updateCheckFeedback.value = UpdateCheckFeedback.FAILED
+                            _events.tryEmit(UiEvent.HapticError)
+                        }
+                    }
+                }
+            } finally {
+                _isCheckingUpdate.value = false
+            }
+        }
+    }
+
+    fun startUpdateDownload() {
+        val info = activeUpdateInfo() ?: return
+        if (updateDownloadJob?.isActive == true) return
+        updateDownloadJob = viewModelScope.launch {
+            _updateState.value = UpdateUiState.Downloading(info, 0L, info.apkSizeBytes)
+            try {
+                val result = updater.downloadAndVerifyApk(
+                    info = info,
+                    currentVersion = BuildConfig.VERSION_NAME,
+                    onProgress = { downloaded, total ->
+                        _updateState.value = UpdateUiState.Downloading(info, downloaded, total)
+                    },
+                    onVerifying = {
+                        _updateState.value = UpdateUiState.Verifying(info)
+                    },
+                )
+                when (result) {
+                    is AppUpdateManager.DownloadResult.Success -> {
+                        val path = result.apkFile.absolutePath
+                        _updateState.value = UpdateUiState.ReadyToInstall(info, path)
+                        _events.tryEmit(UiEvent.HapticConfirm)
+                        _events.tryEmit(UiEvent.RequestInstallApk(path))
+                    }
+
+                    is AppUpdateManager.DownloadResult.Failure -> {
+                        _updateState.value = UpdateUiState.Failed(info, result.reason)
+                        _events.tryEmit(UiEvent.HapticError)
+                    }
+                }
+            } catch (_: CancellationException) {
+                _updateState.value = UpdateUiState.Available(info)
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        updateDownloadJob?.cancel()
+    }
+
+    fun dismissUpdateModal() {
+        val current = _updateState.value
+        if (current is UpdateUiState.Downloading || current is UpdateUiState.Verifying) return
+        _updateState.value = UpdateUiState.Hidden
+    }
+
+    fun skipCurrentUpdateVersion() {
+        val info = activeUpdateInfo() ?: return
+        viewModelScope.launch {
+            settingsRepo.setDismissedUpdateTag(info.tagName)
+        }
+        _updateState.value = UpdateUiState.Hidden
+    }
+
+    fun markNeedsInstallPermission(apkPath: String) {
+        val info = activeUpdateInfo() ?: return
+        _updateState.value = UpdateUiState.NeedsInstallPermission(info, apkPath)
+    }
+
+    fun markInstallFailed() {
+        val info = activeUpdateInfo() ?: return
+        _updateState.value = UpdateUiState.Failed(info, UpdateFailureReason.INSTALL_FAILED)
+        _events.tryEmit(UiEvent.HapticError)
+    }
+
+    fun onInstallPermissionResult(granted: Boolean) {
+        val current = _updateState.value as? UpdateUiState.NeedsInstallPermission ?: return
+        if (!granted) return
+        val file = File(current.apkPath)
+        if (file.exists()) {
+            _updateState.value = UpdateUiState.ReadyToInstall(current.info, current.apkPath)
+            _events.tryEmit(UiEvent.RequestInstallApk(current.apkPath))
+        } else {
+            startUpdateDownload()
+        }
+    }
+
+    fun retryInstallDownloadedApk() {
+        val current = _updateState.value as? UpdateUiState.ReadyToInstall ?: return
+        if (File(current.apkPath).exists()) {
+            _events.tryEmit(UiEvent.RequestInstallApk(current.apkPath))
+        } else {
+            startUpdateDownload()
+        }
+    }
+
+    fun openUpdateReleasePage() {
+        val info = activeUpdateInfo() ?: return
+        _events.tryEmit(UiEvent.OpenExternalUrl(info.releasePageUrl))
+    }
+
+    private fun activeUpdateInfo(): UpdateInfo? = when (val state = _updateState.value) {
+        UpdateUiState.Hidden -> null
+        is UpdateUiState.Available -> state.info
+        is UpdateUiState.Downloading -> state.info
+        is UpdateUiState.Verifying -> state.info
+        is UpdateUiState.NeedsInstallPermission -> state.info
+        is UpdateUiState.ReadyToInstall -> state.info
+        is UpdateUiState.Failed -> state.info
     }
 
     private fun observePreview() {
@@ -656,5 +830,7 @@ class PixframeViewModel(application: Application) : AndroidViewModel(application
         private const val PREVIEW_MAX_EDGE = 1440
         private const val PREVIEW_SCALE = 1440f / VIRTUAL_MAX_SIZE
         private const val COLLAGE_PREVIEW_SCALE = 1200f / VIRTUAL_MAX_SIZE
+        private const val AUTO_CHECK_DELAY_MS = 1500L
+        private const val AUTO_CHECK_INTERVAL_MS = 6L * 60L * 60L * 1000L
     }
 }

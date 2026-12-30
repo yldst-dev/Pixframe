@@ -66,6 +66,7 @@ data class AppSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val useDynamicColor: Boolean = true,
     val enableHaptics: Boolean = true,
+    val autoCheckUpdates: Boolean = true,
     val languageTag: String = "",
     val selectedThemeId: String = "Strap",
     val themeDarkMode: Boolean = false,

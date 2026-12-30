@@ -1,16 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IoCheckmark, IoCopyOutline, IoOpenOutline, IoShieldCheckmarkOutline } from 'react-icons/io5';
-import type { ApkChecksumState } from '../../domain/entities';
+import type { MobileDownloadPlatform, ReleaseDownloadState } from '../../domain/entities';
 
 interface ApkChecksumBarProps {
-  state: ApkChecksumState;
+  state: ReleaseDownloadState;
+  platform: MobileDownloadPlatform;
+  altStoreSourceUrl: string;
 }
 
 const ICON_ACTION_CLASSES =
   'inline-flex h-8 w-8 shrink-0 items-center justify-center border border-[#111318]/12 bg-[#F5F6F8] text-[#111318] transition-colors duration-150 ease-out hover:border-[#111318]/40 hover:bg-[#ECEEF2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:border-white/12 dark:bg-[#0E1014] dark:text-[#F4F5F7] dark:hover:border-white/40 dark:hover:bg-[#222630]';
 
-const ApkChecksumBar: React.FC<ApkChecksumBarProps> = ({ state }) => {
+const ApkChecksumBar: React.FC<ApkChecksumBarProps> = ({ state, platform, altStoreSourceUrl }) => {
   const { t } = useTranslation();
   const [isCopied, setIsCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,10 +39,12 @@ const ApkChecksumBar: React.FC<ApkChecksumBarProps> = ({ state }) => {
     return (
       <div className="flex min-h-11 items-center gap-2 border border-[#111318]/12 bg-white px-3.5 py-2.5 text-[13px] leading-5 text-[#555B68] dark:border-white/12 dark:bg-[#171A21] dark:text-[#A1A7B3]">
         <IoShieldCheckmarkOutline size={15} aria-hidden="true" className="shrink-0 text-[#C83226]" />
-        <span>{t('landing.sha-loading', 'Checking APK SHA-256')}</span>
+        <span>{t('landing.sha-loading', 'Checking SHA-256')}</span>
       </div>
     );
   }
+
+  const altStoreInstallHref = `altstore://source?url=${encodeURIComponent(altStoreSourceUrl)}`;
 
   if (state.status === 'unavailable') {
     return (
@@ -59,21 +63,56 @@ const ApkChecksumBar: React.FC<ApkChecksumBarProps> = ({ state }) => {
     );
   }
 
-  const { checksum } = state;
+  const artifact = platform === 'ios' ? state.release.ios : state.release.android;
+  const label = platform === 'ios' ? t('landing.sha-label-ipa', 'IPA SHA-256') : t('landing.sha-label-apk', 'APK SHA-256');
+
+  if (!artifact.sha256) {
+    return (
+      <div className="flex min-h-11 items-center justify-between gap-2 border border-[#111318]/12 bg-white px-3.5 py-2.5 text-[13px] leading-5 text-[#555B68] dark:border-white/12 dark:bg-[#171A21] dark:text-[#A1A7B3]">
+        <a
+          href={artifact.releaseUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-w-0 items-center gap-2 hover:text-[#111318] dark:hover:text-[#F4F5F7]"
+        >
+          <IoShieldCheckmarkOutline size={15} aria-hidden="true" className="shrink-0 text-[#C83226]" />
+          <span className="truncate font-semibold text-[#111318] dark:text-[#F4F5F7]">{artifact.tag}</span>
+          <span className="truncate">{t('landing.sha-unavailable', 'Verify SHA-256 on GitHub Releases')}</span>
+        </a>
+        {platform === 'ios' && (
+          <a
+            href={altStoreInstallHref}
+            className="shrink-0 border border-[#111318]/15 bg-[#F5F6F8] px-2.5 py-1 text-[12px] font-semibold text-[#111318] transition-colors duration-150 hover:bg-[#ECEEF2] dark:border-white/15 dark:bg-[#0E1014] dark:text-[#F4F5F7] dark:hover:bg-[#222630]"
+          >
+            {t('landing.altstore-open', 'AltStore')}
+          </a>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="border border-[#111318]/12 bg-white px-3.5 py-2.5 text-[13px] leading-5 dark:border-white/12 dark:bg-[#171A21]">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <IoShieldCheckmarkOutline size={15} aria-hidden="true" className="shrink-0 text-[#C83226]" />
-          <span className="shrink-0 font-semibold text-[#111318] dark:text-[#F4F5F7]">{t('landing.sha-label', 'APK SHA-256')}</span>
-          <span className="shrink-0 text-[#555B68] dark:text-[#A1A7B3]">{checksum.tag}</span>
+          <span className="shrink-0 font-semibold text-[#111318] dark:text-[#F4F5F7]">{label}</span>
+          <span className="shrink-0 text-[#555B68] dark:text-[#A1A7B3]">{artifact.tag}</span>
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
+          {platform === 'ios' && (
+            <a
+              href={altStoreInstallHref}
+              className="inline-flex h-8 shrink-0 items-center border border-[#111318]/12 bg-[#F5F6F8] px-2.5 text-[12px] font-semibold text-[#111318] transition-colors duration-150 ease-out hover:border-[#111318]/40 hover:bg-[#ECEEF2] dark:border-white/12 dark:bg-[#0E1014] dark:text-[#F4F5F7] dark:hover:border-white/40 dark:hover:bg-[#222630]"
+            >
+              {t('landing.altstore-open', 'AltStore')}
+            </a>
+          )}
+
           <button
             type="button"
-            onClick={() => void handleCopy(checksum.sha256)}
+            onClick={() => void handleCopy(artifact.sha256!)}
             aria-label={isCopied ? t('landing.sha-copied', 'Copied') : t('landing.sha-copy', 'Copy SHA-256')}
             title={isCopied ? t('landing.sha-copied', 'Copied') : t('landing.sha-copy', 'Copy SHA-256')}
             className={ICON_ACTION_CLASSES}
@@ -82,7 +121,7 @@ const ApkChecksumBar: React.FC<ApkChecksumBarProps> = ({ state }) => {
           </button>
 
           <a
-            href={checksum.checksumFileUrl}
+            href={artifact.checksumFileUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t('landing.sha-verify-link', 'Open checksum file')}
@@ -95,7 +134,7 @@ const ApkChecksumBar: React.FC<ApkChecksumBarProps> = ({ state }) => {
       </div>
 
       <div className="mt-1.5 select-all break-all border-t border-[#111318]/10 pt-1.5 text-[13px] leading-[1.45] text-[#3B404C] sm:text-[12px] dark:border-white/10 dark:text-[#C5CAD4]">
-        {checksum.sha256}
+        {artifact.sha256}
       </div>
     </div>
   );

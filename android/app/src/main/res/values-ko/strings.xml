@@ -140,4 +140,26 @@
     <string name="msg_export_cancelled">저장을 취소했습니다.</string>
     <string name="msg_export_failed">사진을 저장하지 못했습니다.</string>
     <string name="msg_import_failed">사진을 불러오지 못했습니다.</string>
+
+    <string name="section_updates">업데이트</string>
+    <string name="label_auto_check_updates">앱 실행 시 자동 업데이트 확인</string>
+    <string name="action_check_updates">업데이트 확인</string>
+    <string name="update_checking">확인 중…</string>
+    <string name="update_up_to_date">최신 버전(v%1$s)을 사용 중입니다.</string>
+    <string name="update_check_failed">업데이트를 확인하지 못했습니다.</string>
+    <string name="update_available_title">새 업데이트가 있습니다</string>
+    <string name="update_default_notes">최신 기능 개선과 안정성 수정이 포함되어 있습니다.</string>
+    <string name="action_update_now">지금 업데이트</string>
+    <string name="action_skip_version">이 버전 건너뛰기</string>
+    <string name="action_later">나중에</string>
+    <string name="action_open_release_page">웹에서 받기</string>
+    <string name="action_allow_install">설정에서 허용</string>
+    <string name="action_install_now">설치 시작</string>
+    <string name="update_downloading">업데이트 다운로드 중…</string>
+    <string name="update_verifying">파일 무결성 검증 중…</string>
+    <string name="update_permission_message">업데이트를 설치하려면 설정에서 Pixframe의 출처를 알 수 없는 앱 설치 권한을 허용해 주세요.</string>
+    <string name="update_ready_message">파일 검증을 마쳤습니다. 설치 시작을 눌러 업데이트를 진행하세요.</string>
+    <string name="update_error_download">업데이트 파일을 내려받지 못했습니다.</string>
+    <string name="update_error_integrity">SHA-256 무결성 검증에 실패해 안전을 위해 파일을 삭제했습니다.</string>
+    <string name="update_error_install">안드로이드 설치 화면을 열지 못했습니다.</string>
 </resources>

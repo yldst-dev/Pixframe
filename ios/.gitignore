@@ -1,0 +1,8 @@
+.gradle/
+.kotlin/
+build/
+shared/build/
+DerivedData/
+xcuserdata/
+*.xcworkspace/xcuserdata/
+.DS_Store

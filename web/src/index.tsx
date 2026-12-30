@@ -7,7 +7,6 @@ import { isAnalyticsEnabled } from './analytics';
 import './index.css';
 import './locales';
 import './fonts';
-import './update-latest-version';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

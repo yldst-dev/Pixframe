@@ -1,4 +1,3 @@
-import { Capacitor } from '@capacitor/core';
 import { useTranslation } from 'react-i18next';
 import { IoDownloadOutline } from 'react-icons/io5';
 import Button from '../../../../components/ui/button';
@@ -57,11 +56,7 @@ const DownloadPhotoButton = () => {
         groups.push(photos.slice(i, i + numberOfRow * numberOfColumn));
       }
 
-      if (Capacitor.isNativePlatform()) {
-        for (const group of groups) {
-          await download(`collage.${extension}`, await renderGroup(group));
-        }
-      } else if (groups.length === 1) {
+      if (groups.length === 1) {
         await download(`collage.${extension}`, await renderGroup(groups[0]));
       } else {
         const files: { filename: string; data: Blob }[] = [];

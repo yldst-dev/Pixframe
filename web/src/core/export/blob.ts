@@ -8,21 +8,6 @@ export const revokeObjectUrl = (url?: string | null): void => {
   URL.revokeObjectURL(url);
 };
 
-export const blobToDataUrl = async (blob: Blob): Promise<string> =>
-  await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        resolve(reader.result);
-        return;
-      }
-
-      reject(new Error('Failed to read blob as data URL'));
-    };
-    reader.onerror = () => reject(new Error('Failed to read blob as data URL'));
-    reader.readAsDataURL(blob);
-  });
-
 export const inputToBlob = async (input: Blob | string): Promise<Blob> => {
   if (input instanceof Blob) {
     return input;

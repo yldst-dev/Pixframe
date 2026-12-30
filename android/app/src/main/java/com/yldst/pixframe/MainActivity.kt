@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -22,14 +23,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yldst.pixframe.data.update.AppUpdateParser
 import com.yldst.pixframe.ui.PixframeViewModel
 import com.yldst.pixframe.ui.UiEvent
+import com.yldst.pixframe.ui.components.UpdateModal
 import com.yldst.pixframe.ui.components.horizontalScreenTransition
 import com.yldst.pixframe.ui.haptics.LocalPixHaptics
 import com.yldst.pixframe.ui.screens.CollageScreen
 import com.yldst.pixframe.ui.screens.WorkspaceScreen
 import com.yldst.pixframe.ui.theme.PixframeTheme
+import java.io.File
 
 class MainActivity : AppCompatActivity() {
     private val viewModel: PixframeViewModel by viewModels()
@@ -58,6 +63,9 @@ class MainActivity : AppCompatActivity() {
             val collageSettings by viewModel.collageSettings.collectAsStateWithLifecycle()
             val collagePreview by viewModel.collagePreview.collectAsStateWithLifecycle()
             val isRenderingCollage by viewModel.isRenderingCollage.collectAsStateWithLifecycle()
+            val updateState by viewModel.updateState.collectAsStateWithLifecycle()
+            val isCheckingUpdate by viewModel.isCheckingUpdate.collectAsStateWithLifecycle()
+            val updateCheckFeedback by viewModel.updateCheckFeedback.collectAsStateWithLifecycle()
 
             var inCollage by rememberSaveable { mutableStateOf(false) }
             var showHome by rememberSaveable { mutableStateOf(false) }
@@ -100,15 +108,27 @@ class MainActivity : AppCompatActivity() {
                 if (uri != null) viewModel.saveAllToZip(uri)
             }
 
+            val installPermissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.StartActivityForResult(),
+            ) {
+                viewModel.onInstallPermissionResult(packageManager.canRequestPackageInstalls())
+            }
+
             LaunchedEffect(Unit) {
                 viewModel.events.collect { event ->
                     when (event) {
                         is UiEvent.Message -> {
-                            val text = if (event.arg1 != null) getString(event.resId, event.arg1) else getString(event.resId)
+                            val text = when {
+                                event.argText != null -> getString(event.resId, event.argText)
+                                event.arg1 != null -> getString(event.resId, event.arg1)
+                                else -> getString(event.resId)
+                            }
                             snackbarHostState.showSnackbar(text)
                         }
 
                         is UiEvent.ShareImages -> launchShareSheet(event.uris, event.mimeType)
+                        is UiEvent.RequestInstallApk -> launchApkInstall(event.apkPath)
+                        is UiEvent.OpenExternalUrl -> openExternalUrl(event.url)
                         UiEvent.HapticConfirm -> haptics.confirm()
                         UiEvent.HapticError -> haptics.error()
                     }
@@ -157,6 +177,8 @@ class MainActivity : AppCompatActivity() {
                                 isImporting = isImporting,
                                 importProgress = importProgress,
                                 exportProgress = exportProgress,
+                                isCheckingUpdate = isCheckingUpdate,
+                                updateCheckFeedback = updateCheckFeedback,
                                 snackbarHostState = snackbarHostState,
                                 onPickFromGallery = {
                                     galleryPicker.launch(
@@ -190,9 +212,29 @@ class MainActivity : AppCompatActivity() {
                                     viewModel.seedCollageFromWorkspace()
                                     inCollage = true
                                 },
+                                onCheckForUpdates = {
+                                    viewModel.checkForUpdates(manual = true)
+                                },
                             )
                         }
                     }
+
+                    UpdateModal(
+                        state = updateState,
+                        onStartDownload = viewModel::startUpdateDownload,
+                        onCancelDownload = viewModel::cancelUpdateDownload,
+                        onSkipVersion = viewModel::skipCurrentUpdateVersion,
+                        onDismiss = viewModel::dismissUpdateModal,
+                        onOpenInstallSettings = {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                "package:$packageName".toUri(),
+                            )
+                            installPermissionLauncher.launch(intent)
+                        },
+                        onInstallNow = viewModel::retryInstallDownloadedApk,
+                        onOpenReleasePage = viewModel::openUpdateReleasePage,
+                    )
                 }
             }
         }
@@ -248,5 +290,36 @@ class MainActivity : AppCompatActivity() {
             }
         }
         startActivity(Intent.createChooser(shareIntent, getString(R.string.action_share_current)))
+    }
+
+    private fun launchApkInstall(apkPath: String) {
+        val file = File(apkPath)
+        if (!file.exists()) {
+            viewModel.markInstallFailed()
+            return
+        }
+        if (!packageManager.canRequestPackageInstalls()) {
+            viewModel.markNeedsInstallPermission(apkPath)
+            return
+        }
+        val launched = runCatching {
+            val uri = (application as PixframeApplication).updateManager.buildInstallUri(file)
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/vnd.android.package-archive")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(intent)
+        }.isSuccess
+        if (!launched) {
+            viewModel.markInstallFailed()
+        }
+    }
+
+    private fun openExternalUrl(url: String) {
+        if (!AppUpdateParser.isAllowedReleasePageUrl(url)) return
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        }
     }
 }

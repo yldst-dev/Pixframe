@@ -1,12 +1,15 @@
-import type { LandingAction, RawApkReleaseRecord, ShowcaseScene } from './entities';
+import type { RawReleaseRecord, ShowcaseScene } from './entities';
 
 export interface LandingRepositoryPort {
-  getActions(): readonly LandingAction[];
+  getAppRoute(): string;
   getScenes(): readonly ShowcaseScene[];
   getRepositoryUrl(): string;
   getReleasesUrl(): string;
+  getDefaultApkUrl(): string;
+  getDefaultIpaUrl(): string;
+  getAltStoreSourceUrl(): string;
 }
 
-export interface ApkReleaseGatewayPort {
-  fetchLatestApkRelease(signal?: AbortSignal): Promise<RawApkReleaseRecord | null>;
+export interface ReleaseGatewayPort {
+  fetchLatestRelease(signal?: AbortSignal): Promise<RawReleaseRecord | null>;
 }

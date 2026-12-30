@@ -41,7 +41,7 @@ const source = {
           downloadURL: `https://github.com/${repo}/releases/download/${tag}/Pixframe-altstore.ipa`,
           size: statSync(ipaPath).size,
           sha256: createHash('sha256').update(readFileSync(ipaPath)).digest('hex'),
-          minOSVersion: '15.0',
+          minOSVersion: '17.0',
         },
       ],
       appPermissions: {

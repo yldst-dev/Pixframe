@@ -1,5 +1,3 @@
-import { Capacitor } from '@capacitor/core';
-
 const GA_MEASUREMENT_ID = 'G-DGLD1E89C7';
 const CLOUDFLARE_BEACON_TOKEN = 'ebef0c4c12f74e948a3ec4ac774853cd';
 
@@ -47,7 +45,7 @@ function hasPrivacyOptOut(): boolean {
   return nav.doNotTrack === '1' || window.doNotTrack === '1' || nav.globalPrivacyControl === true;
 }
 
-export const isAnalyticsEnabled = !Capacitor.isNativePlatform() && !isLocalOrigin() && !hasPrivacyOptOut();
+export const isAnalyticsEnabled = !isLocalOrigin() && !hasPrivacyOptOut();
 
 if (isAnalyticsEnabled) {
   loadGoogleAnalytics();

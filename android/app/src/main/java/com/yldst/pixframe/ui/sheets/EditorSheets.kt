@@ -21,8 +21,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import com.yldst.pixframe.BuildConfig
 import com.yldst.pixframe.R
+import com.yldst.pixframe.data.update.UpdateCheckFeedback
 import com.yldst.pixframe.domain.AppSettings
 import com.yldst.pixframe.domain.AppThemeMode
 import com.yldst.pixframe.domain.ExportFormat
@@ -606,7 +609,10 @@ fun ExportSettingsSheetContent(
 @Composable
 fun AppSettingsSheetContent(
     settings: AppSettings,
+    isCheckingUpdate: Boolean,
+    updateCheckFeedback: UpdateCheckFeedback?,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
+    onCheckForUpdates: () -> Unit,
     embedded: Boolean = false,
 ) {
     val haptics = LocalPixHaptics.current
@@ -686,22 +692,64 @@ fun AppSettingsSheetContent(
             }
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "Pixframe",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        SectionCard(title = stringResource(R.string.section_updates)) {
+            ExpressiveSwitchRow(
+                label = stringResource(R.string.label_auto_check_updates),
+                checked = settings.autoCheckUpdates,
+                onCheckedChange = { v -> onUpdateSettings { it.copy(autoCheckUpdates = v) } },
             )
-            Text(
-                text = "v${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = "Pixframe v${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilledTonalButton(
+                    onClick = {
+                        haptics.click()
+                        onCheckForUpdates()
+                    },
+                    enabled = !isCheckingUpdate,
+                    shape = RoundedCornerShape(50),
+                    elevation = zeroButtonElevation(),
+                ) {
+                    if (isCheckingUpdate) {
+                        CircularProgressIndicator(
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.update_checking))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.action_check_updates))
+                    }
+                }
+            }
+            when (updateCheckFeedback) {
+                UpdateCheckFeedback.UP_TO_DATE -> Text(
+                    text = stringResource(R.string.update_up_to_date, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+
+                UpdateCheckFeedback.FAILED -> Text(
+                    text = stringResource(R.string.update_check_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+
+                null -> Unit
+            }
         }
         Spacer(Modifier.height(4.dp))
     }

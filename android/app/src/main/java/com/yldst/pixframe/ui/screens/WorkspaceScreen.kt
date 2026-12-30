@@ -114,6 +114,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.yldst.pixframe.R
+import com.yldst.pixframe.data.update.UpdateCheckFeedback
 import com.yldst.pixframe.domain.AppSettings
 import com.yldst.pixframe.domain.ExportProgress
 import com.yldst.pixframe.domain.MetadataPreset
@@ -159,6 +160,8 @@ fun WorkspaceScreen(
     isImporting: Boolean,
     importProgress: Pair<Int, Int>,
     exportProgress: ExportProgress?,
+    isCheckingUpdate: Boolean,
+    updateCheckFeedback: UpdateCheckFeedback?,
     snackbarHostState: SnackbarHostState,
     onPickFromGallery: () -> Unit,
     onPickFromFiles: () -> Unit,
@@ -180,6 +183,7 @@ fun WorkspaceScreen(
     onShareAll: () -> Unit,
     onCancelExport: () -> Unit,
     onOpenCollage: () -> Unit,
+    onCheckForUpdates: () -> Unit,
 ) {
     val haptics = LocalPixHaptics.current
     val posture = rememberDevicePosture()
@@ -452,6 +456,8 @@ fun WorkspaceScreen(
                             isRenderingPreview = isRenderingPreview,
                             previewError = previewError,
                             isExporting = exportProgress != null,
+                            isCheckingUpdate = isCheckingUpdate,
+                            updateCheckFeedback = updateCheckFeedback,
                             inlineTab = inlineTab,
                             onSelectInlineTab = { inlineTab = it },
                             onBackToHome = onBackToHome,
@@ -532,6 +538,7 @@ fun WorkspaceScreen(
                                 haptics.click()
                                 onSaveAllToFolder()
                             },
+                            onCheckForUpdates = onCheckForUpdates,
                         )
                     }
 
@@ -548,6 +555,8 @@ fun WorkspaceScreen(
                             isRenderingPreview = isRenderingPreview,
                             previewError = previewError,
                             isExporting = exportProgress != null,
+                            isCheckingUpdate = isCheckingUpdate,
+                            updateCheckFeedback = updateCheckFeedback,
                             inlineTab = inlineTab,
                             onSelectInlineTab = { inlineTab = it },
                             onBackToHome = onBackToHome,
@@ -628,6 +637,7 @@ fun WorkspaceScreen(
                                 haptics.click()
                                 onSaveAllToFolder()
                             },
+                            onCheckForUpdates = onCheckForUpdates,
                         )
                     }
                 }
@@ -682,6 +692,8 @@ fun WorkspaceScreen(
             InspectorTabContent(
                 tab = sheet,
                 settings = settings,
+                isCheckingUpdate = isCheckingUpdate,
+                updateCheckFeedback = updateCheckFeedback,
                 embedded = false,
                 onUpdateSettings = onUpdateSettings,
                 onSetThemeOption = onSetThemeOption,
@@ -689,6 +701,7 @@ fun WorkspaceScreen(
                 onAddPreset = onAddPreset,
                 onDeletePreset = onDeletePreset,
                 onSelectPreset = onSelectPreset,
+                onCheckForUpdates = onCheckForUpdates,
             )
         }
     }
@@ -727,6 +740,8 @@ fun WorkspaceScreen(
 private fun InspectorTabContent(
     tab: InspectorTab,
     settings: AppSettings,
+    isCheckingUpdate: Boolean,
+    updateCheckFeedback: UpdateCheckFeedback?,
     embedded: Boolean,
     onUpdateSettings: ((AppSettings) -> AppSettings) -> Unit,
     onSetThemeOption: (String, String) -> Unit,
@@ -734,6 +749,7 @@ private fun InspectorTabContent(
     onAddPreset: (MetadataPreset) -> Unit,
     onDeletePreset: (String) -> Unit,
     onSelectPreset: (String?) -> Unit,
+    onCheckForUpdates: () -> Unit,
 ) {
     when (tab) {
         InspectorTab.THEME_OPTIONS -> ThemeOptionsSheetContent(
@@ -761,7 +777,10 @@ private fun InspectorTabContent(
 
         InspectorTab.APP_SETTINGS -> AppSettingsSheetContent(
             settings = settings,
+            isCheckingUpdate = isCheckingUpdate,
+            updateCheckFeedback = updateCheckFeedback,
             onUpdateSettings = onUpdateSettings,
+            onCheckForUpdates = onCheckForUpdates,
             embedded = embedded,
         )
     }
@@ -1134,6 +1153,8 @@ private fun ExpandedFoldBookWorkspace(
     isRenderingPreview: Boolean,
     previewError: Boolean,
     isExporting: Boolean,
+    isCheckingUpdate: Boolean,
+    updateCheckFeedback: UpdateCheckFeedback?,
     inlineTab: InspectorTab,
     onSelectInlineTab: (InspectorTab) -> Unit,
     onBackToHome: () -> Unit,
@@ -1160,6 +1181,7 @@ private fun ExpandedFoldBookWorkspace(
     onShareAll: () -> Unit,
     onSaveZip: () -> Unit,
     onSaveFolder: () -> Unit,
+    onCheckForUpdates: () -> Unit,
 ) {
     val haptics = LocalPixHaptics.current
     val leftWeight = posture.hingeRatio.coerceIn(0.45f, 0.62f)
@@ -1303,6 +1325,8 @@ private fun ExpandedFoldBookWorkspace(
                     InspectorTabContent(
                         tab = inlineTab,
                         settings = settings,
+                        isCheckingUpdate = isCheckingUpdate,
+                        updateCheckFeedback = updateCheckFeedback,
                         embedded = true,
                         onUpdateSettings = onUpdateSettings,
                         onSetThemeOption = onSetThemeOption,
@@ -1310,6 +1334,7 @@ private fun ExpandedFoldBookWorkspace(
                         onAddPreset = onAddPreset,
                         onDeletePreset = onDeletePreset,
                         onSelectPreset = onSelectPreset,
+                        onCheckForUpdates = onCheckForUpdates,
                     )
                 }
             }
@@ -1330,6 +1355,8 @@ private fun FoldTabletopWorkspace(
     isRenderingPreview: Boolean,
     previewError: Boolean,
     isExporting: Boolean,
+    isCheckingUpdate: Boolean,
+    updateCheckFeedback: UpdateCheckFeedback?,
     inlineTab: InspectorTab,
     onSelectInlineTab: (InspectorTab) -> Unit,
     onBackToHome: () -> Unit,
@@ -1356,6 +1383,7 @@ private fun FoldTabletopWorkspace(
     onShareAll: () -> Unit,
     onSaveZip: () -> Unit,
     onSaveFolder: () -> Unit,
+    onCheckForUpdates: () -> Unit,
 ) {
     val haptics = LocalPixHaptics.current
     val topWeight = posture.hingeRatio.coerceIn(0.4f, 0.6f)
@@ -1481,6 +1509,8 @@ private fun FoldTabletopWorkspace(
                     InspectorTabContent(
                         tab = inlineTab,
                         settings = settings,
+                        isCheckingUpdate = isCheckingUpdate,
+                        updateCheckFeedback = updateCheckFeedback,
                         embedded = true,
                         onUpdateSettings = onUpdateSettings,
                         onSetThemeOption = onSetThemeOption,
@@ -1488,6 +1518,7 @@ private fun FoldTabletopWorkspace(
                         onAddPreset = onAddPreset,
                         onDeletePreset = onDeletePreset,
                         onSelectPreset = onSelectPreset,
+                        onCheckForUpdates = onCheckForUpdates,
                     )
                 }
             }

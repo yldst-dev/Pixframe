@@ -1,12 +1,11 @@
 {
   "name": "pixframe",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Photo frame and EXIF watermark tool",
   "scripts": {
-    "dev": "concurrently \"npm run dev:web\" \"npm run dev:mobile\"",
-    "dev:web": "cd web && npm run dev -- --host",
-    "dev:mobile": "cd mobile && npm run dev -- --port 5174 --host"
+    "dev": "cd web && npm run dev -- --host",
+    "dev:web": "cd web && npm run dev -- --host"
   },
   "repository": {
     "type": "git",
@@ -20,8 +19,5 @@
   "bugs": {
     "url": "https://github.com/yldst-dev/Pixframe/issues"
   },
-  "homepage": "https://github.com/yldst-dev/Pixframe#readme",
-  "devDependencies": {
-    "concurrently": "^10.0.7"
-  }
+  "homepage": "https://github.com/yldst-dev/Pixframe#readme"
 }

@@ -140,4 +140,26 @@
     <string name="msg_export_cancelled">已取消导出。</string>
     <string name="msg_export_failed">保存失败。</string>
     <string name="msg_import_failed">无法打开所选照片。</string>
+
+    <string name="section_updates">更新</string>
+    <string name="label_auto_check_updates">启动时自动检查更新</string>
+    <string name="action_check_updates">检查更新</string>
+    <string name="update_checking">正在检查…</string>
+    <string name="update_up_to_date">当前已是最新版本 (v%1$s)。</string>
+    <string name="update_check_failed">无法检查更新。</string>
+    <string name="update_available_title">发现新版本</string>
+    <string name="update_default_notes">包含最新功能优化与稳定性修复。</string>
+    <string name="action_update_now">立即更新</string>
+    <string name="action_skip_version">跳过此版本</string>
+    <string name="action_later">稍后</string>
+    <string name="action_open_release_page">浏览器下载</string>
+    <string name="action_allow_install">前往设置允许</string>
+    <string name="action_install_now">开始安装</string>
+    <string name="update_downloading">正在下载更新…</string>
+    <string name="update_verifying">正在校验文件完整性…</string>
+    <string name="update_permission_message">请在系统设置中允许 Pixframe 安装未知来源应用，以继续安装更新。</string>
+    <string name="update_ready_message">文件校验通过，点击开始安装以更新 Pixframe。</string>
+    <string name="update_error_download">下载更新包失败。</string>
+    <string name="update_error_integrity">SHA-256 校验失败，为安全起见已删除文件。</string>
+    <string name="update_error_install">无法打开 Android 安装程序。</string>
 </resources>

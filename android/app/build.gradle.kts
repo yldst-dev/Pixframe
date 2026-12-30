@@ -5,7 +5,7 @@ plugins {
 }
 
 val versionCodeValue = (project.findProperty("PIXFRAME_VERSION_CODE") as? String)?.toIntOrNull() ?: 1
-val versionNameValue = (project.findProperty("PIXFRAME_VERSION_NAME") as? String) ?: "3.0.0"
+val versionNameValue = (project.findProperty("PIXFRAME_VERSION_NAME") as? String) ?: "3.1.0"
 val releaseSigningProps = listOf(
     "PIXFRAME_UPLOAD_STORE_FILE",
     "PIXFRAME_UPLOAD_STORE_PASSWORD",

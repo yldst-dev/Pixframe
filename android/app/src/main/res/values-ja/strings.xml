@@ -140,4 +140,26 @@
     <string name="msg_export_cancelled">保存をキャンセルしました。</string>
     <string name="msg_export_failed">保存に失敗しました。</string>
     <string name="msg_import_failed">写真を読み込めませんでした。</string>
+
+    <string name="section_updates">アップデート</string>
+    <string name="label_auto_check_updates">起動時に自動で更新を確認</string>
+    <string name="action_check_updates">更新を確認</string>
+    <string name="update_checking">確認中…</string>
+    <string name="update_up_to_date">最新バージョン(v%1$s)を使用中です。</string>
+    <string name="update_check_failed">更新を確認できませんでした。</string>
+    <string name="update_available_title">新しいアップデートがあります</string>
+    <string name="update_default_notes">最新の改善と安定性の修正が含まれています。</string>
+    <string name="action_update_now">今すぐ更新</string>
+    <string name="action_skip_version">このバージョンをスキップ</string>
+    <string name="action_later">あとで</string>
+    <string name="action_open_release_page">ブラウザで開く</string>
+    <string name="action_allow_install">設定で許可</string>
+    <string name="action_install_now">インストール開始</string>
+    <string name="update_downloading">アップデートをダウンロード中…</string>
+    <string name="update_verifying">ファイルの整合性を確認中…</string>
+    <string name="update_permission_message">更新をインストールするには、設定でPixframeからの不明なアプリのインストールを許可してください。</string>
+    <string name="update_ready_message">検証が完了しました。インストール開始をタップして更新を進めてください。</string>
+    <string name="update_error_download">アップデートファイルのダウンロードに失敗しました。</string>
+    <string name="update_error_integrity">SHA-256検証に失敗したため、安全のためファイルを削除しました。</string>
+    <string name="update_error_install">インストーラーを開けませんでした。</string>
 </resources>

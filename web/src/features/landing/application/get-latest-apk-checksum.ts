@@ -1,5 +1,5 @@
-import type { ApkReleaseChecksum, RawApkReleaseRecord } from '../domain/entities';
-import type { ApkReleaseGatewayPort } from '../domain/ports';
+import type { LatestReleaseArtifacts, RawReleaseRecord } from '../domain/entities';
+import type { ReleaseGatewayPort } from '../domain/ports';
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/i;
 
@@ -10,39 +10,52 @@ export const normalizeSha256Hex = (raw: string | undefined): string | null => {
   return SHA256_HEX_PATTERN.test(candidate) ? candidate.toLowerCase() : null;
 };
 
-export const verifyAndBuildApkChecksum = (record: RawApkReleaseRecord | null): ApkReleaseChecksum | null => {
+export const verifyAndBuildReleaseArtifacts = (record: RawReleaseRecord | null, fallbackIpaUrl: string, fallbackAltStoreUrl: string): LatestReleaseArtifacts | null => {
   if (!record) return null;
 
-  const assetHash = normalizeSha256Hex(record.assetDigest);
-  const bodyHash = normalizeSha256Hex(record.bodySha256);
-
-  if (assetHash && bodyHash && assetHash !== bodyHash) {
-    return null;
-  }
-
-  const verifiedSha256 = assetHash ?? bodyHash;
-  if (!verifiedSha256) {
-    return null;
-  }
-
   const tag = record.tag.trim();
-  if (!tag) {
-    return null;
-  }
+  if (!tag) return null;
   const version = tag.replace(/^v/i, '');
+
+  const apkAssetHash = normalizeSha256Hex(record.apkAssetDigest);
+  const apkBodyHash = normalizeSha256Hex(record.apkBodySha256);
+  const verifiedApkSha256 = apkAssetHash && apkBodyHash && apkAssetHash !== apkBodyHash ? null : (apkAssetHash ?? apkBodyHash);
+  const verifiedIpaSha256 = normalizeSha256Hex(record.ipaAssetDigest);
 
   return {
     version,
     tag,
-    fileName: record.fileName,
-    sha256: verifiedSha256,
-    downloadUrl: record.downloadUrl,
-    checksumFileUrl: record.checksumFileUrl || record.releaseUrl,
     releaseUrl: record.releaseUrl,
+    android: {
+      platform: 'android',
+      version,
+      tag,
+      fileName: record.apkFileName,
+      sha256: verifiedApkSha256,
+      downloadUrl: record.apkDownloadUrl,
+      checksumFileUrl: record.apkChecksumFileUrl || record.releaseUrl,
+      releaseUrl: record.releaseUrl,
+    },
+    ios: {
+      platform: 'ios',
+      version,
+      tag,
+      fileName: record.ipaFileName,
+      sha256: verifiedIpaSha256,
+      downloadUrl: record.ipaDownloadUrl || fallbackIpaUrl,
+      checksumFileUrl: record.releaseUrl,
+      releaseUrl: record.releaseUrl,
+      altStoreSourceUrl: record.altStoreSourceUrl || fallbackAltStoreUrl,
+    },
   };
 };
 
-export const loadLatestApkChecksum = async (gateway: ApkReleaseGatewayPort, signal?: AbortSignal): Promise<ApkReleaseChecksum | null> => {
-  const record = await gateway.fetchLatestApkRelease(signal);
-  return verifyAndBuildApkChecksum(record);
+export const loadLatestReleaseArtifacts = async (
+  gateway: ReleaseGatewayPort,
+  fallbackIpaUrl: string,
+  fallbackAltStoreUrl: string,
+  signal?: AbortSignal
+): Promise<LatestReleaseArtifacts | null> => {
+  const record = await gateway.fetchLatestRelease(signal);
+  return verifyAndBuildReleaseArtifacts(record, fallbackIpaUrl, fallbackAltStoreUrl);
 };
