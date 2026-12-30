@@ -2,8 +2,9 @@ import type { LandingAction, ShowcaseScene } from '../domain/entities';
 import type { LandingRepositoryPort } from '../domain/ports';
 
 export const PIXFRAME_APP_ROUTE = '/app';
-export const PIXFRAME_APK_DOWNLOAD_URL = 'https://github.com/yldst-dev/Pixframe/releases/latest/download/Pixframe-android.apk';
 export const PIXFRAME_REPOSITORY_URL = 'https://github.com/yldst-dev/Pixframe';
+export const PIXFRAME_RELEASES_URL = `${PIXFRAME_REPOSITORY_URL}/releases`;
+export const PIXFRAME_APK_DOWNLOAD_URL = `${PIXFRAME_RELEASES_URL}/latest/download/Pixframe-android.apk`;
 
 const LANDING_ACTIONS: readonly LandingAction[] = [
   {
@@ -55,6 +56,10 @@ export class StaticLandingRepository implements LandingRepositoryPort {
 
   getRepositoryUrl(): string {
     return PIXFRAME_REPOSITORY_URL;
+  }
+
+  getReleasesUrl(): string {
+    return PIXFRAME_RELEASES_URL;
   }
 }
 

@@ -1,6 +1,7 @@
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { LandingRepositoryPort } from '../domain/ports';
+import type { ApkReleaseGatewayPort, LandingRepositoryPort } from '../domain/ports';
+import ApkChecksumBar from './components/apk-checksum-bar';
 import LandingActions from './components/landing-actions';
 import LandingHeader from './components/landing-header';
 import ShowcaseStage from './components/showcase-stage';
@@ -8,12 +9,16 @@ import { useLandingController } from './use-landing-controller';
 
 interface LandingViewProps {
   repository?: LandingRepositoryPort;
+  apkGateway?: ApkReleaseGatewayPort;
 }
 
-const LandingView: React.FC<LandingViewProps> = ({ repository }) => {
+const LandingView: React.FC<LandingViewProps> = ({ repository, apkGateway }) => {
   const { t } = useTranslation();
   const headingId = useId();
-  const { actions, scenes, activeScene, repositoryUrl, selectScene, darkMode, toggleDarkMode, currentLanguage, languageOptions, selectLanguage } = useLandingController(repository);
+  const { actions, scenes, activeScene, repositoryUrl, apkChecksumState, selectScene, darkMode, toggleDarkMode, currentLanguage, languageOptions, selectLanguage } = useLandingController(
+    repository,
+    apkGateway
+  );
 
   return (
     <div className="landing-shell h-[100dvh] overflow-y-auto bg-[#F5F6F8] text-[#111318] dark:bg-[#0E1014] dark:text-[#F4F5F7]">
@@ -36,11 +41,12 @@ const LandingView: React.FC<LandingViewProps> = ({ repository }) => {
                 </h1>
               </div>
 
-              <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex min-w-0 flex-col gap-3">
                 <p className="text-[15px] leading-6 text-[#555B68] dark:text-[#A1A7B3]">
                   {t('landing.subtitle', 'Keep original quality while adding clean borders and camera metadata.')}
                 </p>
                 <LandingActions actions={actions} />
+                <ApkChecksumBar state={apkChecksumState} />
               </div>
             </div>
 

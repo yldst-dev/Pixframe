@@ -30,9 +30,35 @@ export interface LandingLanguageOption {
   readonly label: string;
 }
 
+export interface RawApkReleaseRecord {
+  readonly tag: string;
+  readonly fileName: string;
+  readonly assetDigest?: string;
+  readonly bodySha256?: string;
+  readonly downloadUrl: string;
+  readonly checksumFileUrl?: string;
+  readonly releaseUrl: string;
+}
+
+export interface ApkReleaseChecksum {
+  readonly version: string;
+  readonly tag: string;
+  readonly fileName: string;
+  readonly sha256: string;
+  readonly downloadUrl: string;
+  readonly checksumFileUrl: string;
+  readonly releaseUrl: string;
+}
+
+export type ApkChecksumState =
+  | { readonly status: 'loading' }
+  | { readonly status: 'ready'; readonly checksum: ApkReleaseChecksum }
+  | { readonly status: 'unavailable'; readonly fallbackUrl: string };
+
 export interface LandingContent {
   readonly actions: readonly LandingAction[];
   readonly scenes: readonly ShowcaseScene[];
   readonly activeScene: ShowcaseScene;
   readonly repositoryUrl: string;
+  readonly releasesUrl: string;
 }

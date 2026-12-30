@@ -13,7 +13,7 @@ const ShowcaseStage: React.FC<ShowcaseStageProps> = ({ scenes, activeScene, onSe
 
   return (
     <div className="relative w-full">
-      <div className="landing-stage-frame relative aspect-[16/10] w-full overflow-hidden border border-[#111318]/12 bg-[#ECEEF1] sm:aspect-video lg:aspect-auto lg:h-[clamp(360px,55dvh,540px)] dark:border-white/12 dark:bg-[#14161A]">
+      <div className="landing-stage-frame relative aspect-[16/10] w-full overflow-hidden border border-[#111318]/12 bg-[#ECEEF1] sm:aspect-video lg:aspect-auto lg:h-[clamp(340px,52dvh,510px)] dark:border-white/12 dark:bg-[#14161A]">
         {scenes.map((scene) => {
           const isActive = scene.id === activeScene.id;
           return (

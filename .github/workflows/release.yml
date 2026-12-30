@@ -40,11 +40,13 @@ jobs:
           ORG_GRADLE_PROJECT_PIXFRAME_UPLOAD_KEY_PASSWORD: ${{ secrets.PIXFRAME_ANDROID_KEY_PASSWORD }}
       - run: |
           cp mobile/android/app/build/outputs/apk/release/app-release.apk Pixframe-android.apk
+          sha256sum Pixframe-android.apk > Pixframe-android.apk.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: android-release
           path: |
             Pixframe-android.apk
+            Pixframe-android.apk.sha256
   ios-altstore-release:
     runs-on: macos-latest
     steps:
@@ -96,12 +98,17 @@ jobs:
           name: ios-altstore-release
           path: release-assets/ios
       - run: cp mobile/icon.png release-assets/Pixframe-icon.png
+      - run: node scripts/generate-apk-checksum.mjs release-assets/android/Pixframe-android.apk release-assets/android/Pixframe-android.apk.sha256 "$GITHUB_REF_NAME" "${GITHUB_REF_NAME#v}" release-assets/apk-checksum.json
       - run: node scripts/generate-altstore-source.mjs "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" "${GITHUB_REF_NAME#v}" "$GITHUB_RUN_NUMBER" release-assets/ios/Pixframe-altstore.ipa release-assets/altstore-source.json
       - run: |
+          APK_SHA256="$(awk '{print $1}' release-assets/android/Pixframe-android.apk.sha256)"
           printf '%s\n\n' 'AltStore Source' > release-assets/release-notes.md
           printf '%s\n\n' "https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/altstore-source.json" >> release-assets/release-notes.md
+          printf '%s\n\n' "APK SHA-256: \`${APK_SHA256}\`" >> release-assets/release-notes.md
           printf '%s\n' 'Assets:' >> release-assets/release-notes.md
           printf '%s\n' '- Pixframe-android.apk' >> release-assets/release-notes.md
+          printf '%s\n' '- Pixframe-android.apk.sha256' >> release-assets/release-notes.md
+          printf '%s\n' '- apk-checksum.json' >> release-assets/release-notes.md
           printf '%s\n' '- Pixframe-altstore.ipa' >> release-assets/release-notes.md
       - name: Create GitHub Release
         uses: softprops/action-gh-release@153bb8e04406b158c6c84fc1615b65b24149a1fe
@@ -110,6 +117,44 @@ jobs:
           overwrite_files: true
           files: |
             release-assets/android/Pixframe-android.apk
+            release-assets/android/Pixframe-android.apk.sha256
+            release-assets/apk-checksum.json
             release-assets/ios/Pixframe-altstore.ipa
             release-assets/Pixframe-icon.png
             release-assets/altstore-source.json
+      - name: Verify published APK SHA-256 on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const expected = JSON.parse(fs.readFileSync("release-assets/apk-checksum.json", "utf8")).sha256;
+            const url = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/releases/tags/${process.env.GITHUB_REF_NAME}`;
+            fetch(url, {
+              headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${process.env.GH_TOKEN}`,
+              },
+            })
+              .then((res) => {
+                if (!res.ok) throw new Error(`GitHub Release API returned ${res.status}`);
+                return res.json();
+              })
+              .then((release) => {
+                const apk = (release.assets || []).find((a) => a.name === "Pixframe-android.apk");
+                if (!apk) throw new Error("Pixframe-android.apk missing from published release");
+                if (typeof apk.digest === "string" && apk.digest.startsWith("sha256:")) {
+                  const published = apk.digest.slice("sha256:".length).toLowerCase();
+                  if (published !== expected) {
+                    throw new Error(`Published APK digest mismatch: expected ${expected}, got ${published}`);
+                  }
+                  console.log(`Published GitHub Release APK digest verified: ${published}`);
+                } else {
+                  console.log("GitHub Release API did not return asset digest field; local sha256 verified.");
+                }
+              })
+              .catch((err) => {
+                console.error(err);
+                process.exit(1);
+              });
+          '

@@ -15,5 +15,6 @@ export const resolveLandingContent = (repository: LandingRepositoryPort, request
     scenes,
     activeScene,
     repositoryUrl: repository.getRepositoryUrl(),
+    releasesUrl: repository.getReleasesUrl(),
   };
 };
